@@ -87,10 +87,71 @@ def literal(node: ast.AST | None) -> Value:
             return Atom.TRUE
         if node.value is False:
             return Atom.FALSE
+        if type(node.value) in (str, bytes):
+            return Atom.NONEMPTY_TEXT if node.value else Atom.EMPTY_TEXT
         if node.value:
             return Atom.TRUTHY
         return Atom.NONNONE_FALSE
     return Atom.UNKNOWN
+
+
+def test_leaves(node):
+    if isinstance(node, ast.Name):
+        yield node
+    elif isinstance(node, ast.BoolOp):
+        for operand in node.values:
+            yield from test_leaves(operand)
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        yield from test_leaves(node.operand)
+
+
+def truth_only_parameters(scope: Scope) -> set[str]:
+    """Select unchanged unannotated parameters used only in repeated truth tests."""
+    args = scope.node.args
+    candidates = {
+        arg.arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs)
+        if arg.annotation is None and arg.arg not in scope.bindings.writes
+        and arg.arg not in scope.bindings.external
+    }
+    if not candidates:
+        return set()
+    tested = set()
+    loads = defaultdict(list)
+    for stmt in scope.node.body:
+        for node in ast.walk(stmt):
+            if isinstance(node, (ast.If, ast.IfExp, ast.While, ast.Assert)):
+                tested.update(test_leaves(node.test))
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                if node.id in candidates:
+                    loads[node.id].append(node)
+    return {name for name, uses in loads.items()
+            if len(uses) >= 2 and all(use in tested for use in uses)}
+
+
+def integer_literal(node: ast.expr) -> int | None:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, bool):
+        return int(node.value)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = integer_literal(node.operand)
+        if value is not None:
+            return -value if isinstance(node.op, ast.USub) else value
+    return None
+
+
+def literal_range(node: ast.Call) -> range | None:
+    """Resolve a call to built-in range when its argument values are known."""
+    if any(isinstance(arg, ast.Starred) for arg in node.args):
+        return None
+    if any(kw.arg is None for kw in node.keywords):
+        return None
+    if node.keywords or not 1 <= len(node.args) <= 3:
+        raise TypeError("range requires one to three positional arguments")
+    values = [integer_literal(arg) for arg in node.args]
+    if any(value is None and isinstance(arg, ast.Constant) for value, arg in zip(values, node.args)):
+        raise TypeError("range requires integer arguments")
+    if all(value is not None for value in values):
+        return range(*values)
+    return None
 
 
 def bind_call(scope, positional, keywords):

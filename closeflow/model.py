@@ -15,6 +15,10 @@ class Atom(Enum):
     TRACKED = auto()
     OTHER_FILE = auto()
     PATH = auto()
+    BUILTIN_ITERABLE = auto()
+    KEY_ITERABLE = auto()
+    EMPTY_TEXT = auto()
+    NONEMPTY_TEXT = auto()
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,8 @@ class Options:
     helper_summaries: bool = True
     correlate_guards: bool = True
     state_limit: int = 20_000
+    infer_guards: bool = True
+    summary_limit: int = 2_000
 
 
 @dataclass(frozen=True)

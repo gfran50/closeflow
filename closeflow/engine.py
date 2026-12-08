@@ -5,7 +5,7 @@ import builtins
 from collections import deque
 from dataclasses import replace
 
-from .frontend import Module, bind_call, literal
+from .frontend import Module, bind_call, literal, literal_range, truth_only_parameters
 from .model import (
     Atom, Coverage, Finding, Flow, Guard, Options, Result, Site, State, Symbol,
     extend_trace,
@@ -22,6 +22,10 @@ IO_METHODS = {
 BORROWERS = {"json.load", "json.dump", "pickle.load", "pickle.dump", "marshal.load", "marshal.dump",
              "shutil.copyfileobj", "builtins.print", "builtins.len"}
 FILE_VALUES = {Atom.TRACKED, Atom.OTHER_FILE}
+ITERABLE_DISPLAYS = (ast.List, ast.Tuple, ast.Set, ast.Dict)
+BUILTIN_ITERABLES = {Atom.BUILTIN_ITERABLE, Atom.EMPTY_TEXT, Atom.NONEMPTY_TEXT}
+NON_ITERABLE = {Atom.NONE, Atom.TRUE, Atom.FALSE, Atom.PATH}
+NEXT_ERROR = "iterator"
 STANDARD_STREAMS = {f"sys.{name}{suffix}"
                     for name in ("stdin", "stdout", "stderr") for suffix in ("", ".buffer")}
 
@@ -47,6 +51,11 @@ class StateLimit(Exception):
     pass
 
 
+class SummaryLimit(Exception):
+    def __init__(self, deadline):
+        self.deadline = deadline
+
+
 class Analyzer:
     def __init__(self, tree, options):
         self.module = Module(tree)
@@ -56,6 +65,7 @@ class Analyzer:
         self.sites = set()
         self.findings = {}
         self.summaries = {}
+        self.summary_deadline = None
 
     def run(self):
         truncated = False
@@ -72,13 +82,20 @@ class Analyzer:
                     if expr is not None and any(isinstance(n, ast.Call) for n in ast.walk(expr)):
                         self.unsupported(scope, expr, "call evaluated in default argument")
             arguments = (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
+            inferred = set()
+            if self.options.correlate_guards and self.options.infer_guards:
+                inferred = truth_only_parameters(scope)
             env = {}
             for arg in arguments:
                 annotation = arg.annotation
-                if ((isinstance(annotation, ast.Name) and annotation.id == "bool")
-                        or (isinstance(annotation, ast.Constant) and annotation.value == "bool")):
-                    if "bool" not in self.module.bound and not self.module.wildcard:
-                        env[arg.arg] = Guard(f"{scope.name}@{node.lineno}:{arg.arg}")
+                is_bool = ((isinstance(annotation, ast.Name) and annotation.id == "bool")
+                           or (isinstance(annotation, ast.Constant) and annotation.value == "bool"))
+                if is_bool and "bool" not in self.module.bound and not self.module.wildcard:
+                    env[arg.arg] = Guard(f"{scope.name}@{node.lineno}:{arg.arg}")
+                elif arg.arg in inferred:
+                    env[arg.arg] = Guard(f"{scope.name}@{node.lineno}:{arg.arg}")
+                    self.unsupported(scope, arg,
+                                     f"assumes stable truthiness for unannotated parameter {arg.arg!r}")
                 elif (annotation is not None
                       and self.module.resolve(annotation, scope, State()) in PATH_TYPES):
                     env[arg.arg] = Atom.PATH
@@ -90,11 +107,13 @@ class Analyzer:
                 break
         return Result(tuple(self.findings[key] for key in sorted(self.findings)),
                       tuple(sorted(self.coverage)), tuple(sorted(self.sites)), self.states,
-                      len(self.summaries), truncated)
+                      sum(summary is not None for summary in self.summaries.values()), truncated)
 
     def tick(self):
         if self.states >= self.options.state_limit:
             raise StateLimit
+        if self.summary_deadline is not None and self.states >= self.summary_deadline:
+            raise SummaryLimit(self.summary_deadline)
         self.states += 1
 
     def unsupported(self, scope, node, reason):
@@ -349,7 +368,10 @@ class Analyzer:
                 self.unsupported(scope, node, f"unmodeled expression: {type(node).__name__}")
                 return ()
             return (Flow(state, value=Atom.UNKNOWN),)
-        parts = [child for child in ast.iter_child_nodes(node) if isinstance(child, ast.expr)]
+        if isinstance(node, ast.Dict):
+            parts = [part for pair in zip(node.keys, node.values) for part in pair if part is not None]
+        else:
+            parts = [child for child in ast.iter_child_nodes(node) if isinstance(child, ast.expr)]
         outputs = []
         for current, values, failure in self.values(parts, state, scope, stack):
             if failure:
@@ -358,8 +380,10 @@ class Analyzer:
             value = Atom.UNKNOWN
             if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and values[0] is Atom.PATH:
                 value = Atom.PATH
-            if Atom.TRACKED in values and isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict)):
-                current = self.escape(current, node, scope, "handle stored in a container")
+            if isinstance(node, ITERABLE_DISPLAYS):
+                value = Atom.KEY_ITERABLE if isinstance(node, (ast.Set, ast.Dict)) else Atom.BUILTIN_ITERABLE
+                if Atom.TRACKED in values:
+                    current = self.escape(current, node, scope, "handle stored in a container")
             outputs.append(Flow(current, value=value))
         return outputs
 
@@ -380,9 +404,9 @@ class Analyzer:
         return group
 
     def choices(self, state, value):
-        if value in {Atom.NONE, Atom.FALSE, Atom.FALSY, Atom.NONNONE_FALSE}:
+        if value in {Atom.NONE, Atom.FALSE, Atom.FALSY, Atom.NONNONE_FALSE, Atom.EMPTY_TEXT}:
             return ((state, False),)
-        if value in {*FILE_VALUES, Atom.PATH, Atom.TRUE, Atom.TRUTHY}:
+        if value in {*FILE_VALUES, Atom.PATH, Atom.TRUE, Atom.TRUTHY, Atom.NONEMPTY_TEXT}:
             return ((state, True),)
         if isinstance(value, Guard) and self.options.correlate_guards:
             previous = dict(state.facts).get(value.name)
@@ -508,7 +532,9 @@ class Analyzer:
         if receiver in FILE_VALUES and method in IO_METHODS:
             return self.may_raise([Flow(state, value=Atom.UNKNOWN)], state, node, "io",
                                   f"{method} may fail")
-        if exception_type(target) is not None or target == "builtins.range":
+        if target == "builtins.range":
+            return self.range_call(node, state)
+        if exception_type(target) is not None:
             return (Flow(state, value=Atom.UNKNOWN),)
 
         helper = self.module.helper(node.func, scope)
@@ -520,8 +546,12 @@ class Analyzer:
             env = bind_call(helper, positional, keywords) if can_bind else None
             supported = not isinstance(helper.node, ast.AsyncFunctionDef) and not helper.bindings.suspends
             if supported and env is not None and helper.node.lineno not in stack and len(stack) < 16:
-                return self.apply_summary(helper, state, env, stack, line)
-            self.unsupported(scope, node, "call summary unavailable (signature, recursion or depth)")
+                summary = self.apply_summary(helper, state, env, stack, line)
+                if summary is not None:
+                    return summary
+                self.unsupported(scope, node, f"call summary budget exhausted for {helper.name}")
+            else:
+                self.unsupported(scope, node, "call summary unavailable (signature, recursion or depth)")
 
         updated = state
         if (Atom.TRACKED in values or receiver is Atom.TRACKED) and target not in BORROWERS:
@@ -529,13 +559,26 @@ class Analyzer:
         return self.may_raise([Flow(updated, value=Atom.UNKNOWN)], state, node, "?",
                               "opaque call may raise")
 
+    def range_call(self, node, state):
+        try:
+            exact = literal_range(node)
+        except (TypeError, ValueError) as exc:
+            return self.may_raise((), state, node, type(exc).__name__, str(exc))
+        output = (Flow(state, value=Atom.BUILTIN_ITERABLE),)
+        if exact is not None:
+            return output
+        return self.may_raise(output, state, node, "?", "range argument conversion may raise")
+
     def apply_summary(self, helper, state, env, stack, line):
         entry = State(env, state.facts, state.site, state.live, state.active_error)
         key = (helper.node.lineno, entry, stack)
         if key not in self.summaries:
-            self.summaries[key] = self.solve_scope(helper, entry, (*stack, helper.node.lineno))
+            self.summaries[key] = self.compute_summary(helper, entry, (*stack, helper.node.lineno))
+        summary = self.summaries[key]
+        if summary is None:
+            return None
         outputs = []
-        for outcome in self.summaries[key]:
+        for outcome in summary:
             caller = state.note(line, f"call {helper.name}")
             caller = replace(caller, facts=outcome.state.facts, site=outcome.state.site,
                              live=outcome.state.live,
@@ -546,6 +589,22 @@ class Analyzer:
                 caller = caller.note(line, f"{helper.name} raises into caller")
                 outputs.append(Flow(caller, "raise", error=outcome.error, line=line))
         return outputs
+
+    def compute_summary(self, helper, entry, stack):
+        outer = self.summary_deadline
+        deadline = self.states + self.options.summary_limit
+        if outer is not None and outer <= deadline:
+            # A nested call cannot consume more than the enclosing budget.
+            return self.solve_scope(helper, entry, stack)
+        self.summary_deadline = deadline
+        try:
+            return self.solve_scope(helper, entry, stack)
+        except SummaryLimit as exc:
+            if exc.deadline != deadline:
+                raise
+            return None
+        finally:
+            self.summary_deadline = outer
 
     def may_raise(self, outputs, state, node, error, description):
         if self.options.implicit_exceptions:
@@ -566,6 +625,9 @@ class Analyzer:
             return True, False
         if error == "?":
             return True, True
+        if error == NEXT_ERROR:
+            # StopIteration from next() exhausts the loop instead of taking an exception edge.
+            return any(cls is None or not issubclass(cls, StopIteration) for cls in matches), True
         if error == "io":
             definite = any(cls and issubclass(OSError, cls) for cls in matches)
             possible = any(cls is None or issubclass(cls, OSError) for cls in matches)
@@ -651,38 +713,54 @@ class Analyzer:
         return self.may_raise(outputs, pending.state, node, "?", "context exit may raise")
 
     def literal_iterations(self, node, scope, state):
-        if isinstance(node, (ast.List, ast.Tuple)) and all(isinstance(e, ast.Constant) for e in node.elts):
+        if (isinstance(node, (ast.List, ast.Tuple)) and len(node.elts) <= 16
+                and all(isinstance(e, ast.Constant) for e in node.elts)):
             return tuple(literal(e) for e in node.elts)
-        if (isinstance(node, ast.Call) and not node.keywords
-                and self.module.resolve(node.func, scope, state) == "builtins.range"
-                and 1 <= len(node.args) <= 3
-                and all(isinstance(e, ast.Constant) and type(e.value) is int for e in node.args)):
+        if (isinstance(node, ast.Call)
+                and self.module.resolve(node.func, scope, state) == "builtins.range"):
             try:
-                size = len(range(*(e.value for e in node.args)))
-            except (ValueError, OverflowError):
+                exact = literal_range(node)
+                size = len(exact) if exact is not None else 17
+            except (TypeError, ValueError, OverflowError):
                 return None
             if size <= 16:
                 return (Atom.UNKNOWN,) * size
         return None
 
+    def for_start(self, node, state, scope, stack):
+        items = self.literal_iterations(node.iter, scope, state)
+        work, failures = deque(), []
+        for flow in self.expr(node.iter, state, scope, stack):
+            if flow.kind != "next":
+                failures.append(flow)
+                continue
+            if flow.value in NON_ITERABLE:
+                failures.extend(self.may_raise((), flow.state, node, "TypeError",
+                                               "iter() called on a non-iterable"))
+                continue
+            next_error = None
+            if flow.value in FILE_VALUES:
+                next_error = "io"
+            elif flow.value is Atom.KEY_ITERABLE:
+                if not isinstance(node.iter, (ast.Dict, ast.Set)):
+                    next_error = "RuntimeError"
+            elif flow.value not in BUILTIN_ITERABLES:
+                next_error = NEXT_ERROR
+                failures.extend(self.may_raise((), flow.state, node, "?", "iter() may raise"))
+            work.append((flow.state, 0, next_error))
+        return items, work, failures
+
     def loop(self, node, state, scope, stack):
-        outputs = []
         to_else = []
         if isinstance(node, ast.For):
-            work = deque()
-            items = self.literal_iterations(node.iter, scope, state)
-            for f in self.expr(node.iter, state, scope, stack):
-                if f.kind != "next":
-                    outputs.append(f)
-                else:
-                    work.append((f.state, 0, f.value in FILE_VALUES))
+            items, work, outputs = self.for_start(node, state, scope, stack)
         else:
             items = None
-            work = deque([(state, 0, False)])
+            work, outputs = deque([(state, 0, None)]), []
         seen = set()
         while work:
-            current, index, file_iterator = work.popleft()
-            key = (current, index, file_iterator)
+            current, index, next_error = work.popleft()
+            key = (current, index, next_error)
             if key in seen:
                 continue
             seen.add(key)
@@ -701,15 +779,15 @@ class Analyzer:
                     to_else.append(Flow(current.note(node.lineno, "iterator can finish")))
                 if items is not None and index == len(items):
                     continue
-                if file_iterator and self.options.implicit_exceptions:
-                    outputs.append(raised(current, "io", node.lineno, "file iteration may fail"))
+                if next_error is not None:
+                    outputs.extend(self.may_raise((), current, node, next_error, "next() may raise"))
                 value = items[index] if items is not None else Atom.UNKNOWN
                 current = current.note(node.lineno, "enter for iteration")
                 entries = self.store(node.target, value, current, scope, stack)
             for f in self.block(node.body, unique(entries), scope, stack):
                 if f.kind in {"next", "continue"}:
                     following = index + 1 if items is not None else 0
-                    work.append((f.state, following, file_iterator))
+                    work.append((f.state, following, next_error))
                 elif f.kind == "break":
                     outputs.append(Flow(f.state))
                 else:
@@ -721,8 +799,8 @@ class Analyzer:
 def analyze(source: str | bytes, filename: str = "<input>", options: Options | None = None) -> Result:
     """Analyze functions and methods in one Python module without executing it."""
     options = options or Options()
-    if options.state_limit < 1:
-        raise ValueError("state_limit must be positive")
+    if options.state_limit < 1 or options.summary_limit < 1:
+        raise ValueError("state_limit and summary_limit must be positive")
     tree = ast.parse(source, filename=filename)
     # ast.parse accepts some invalid control transfers, including module-level return.
     compile(tree, filename, "exec", dont_inherit=True)
