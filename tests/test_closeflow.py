@@ -1,4 +1,5 @@
 import json
+from io import BytesIO
 from pathlib import Path
 import subprocess
 import sys
@@ -68,6 +69,26 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(result.states, 1)
         self.assertTrue(result.truncated)
 
+    def test_summary_budget_preserves_the_callers_remaining_analysis(self):
+        source = dedent("""\
+            def inner():
+                pass
+                pass
+                pass
+                pass
+                pass
+            def helper():
+                inner()
+            def f(p):
+                helper()
+                open(p)
+        """)
+        result = analyze(source, options=Options(summary_limit=4))
+        self.assertFalse(result.truncated)
+        self.assertEqual({f.acquisition.line for f in result.findings}, {11})
+        self.assertEqual({c.reason for c in result.coverage},
+                         {"call summary budget exhausted for helper"})
+
     def test_witness_has_callee_acquisition_and_caller_exit(self):
         result = analyze("def factory(p):\n    return open(p)\ndef use(p):\n    factory(p)\n")
         finding, = result.findings
@@ -86,6 +107,154 @@ class OwnershipTests(unittest.TestCase):
     def test_pep263_source_encoding(self):
         result = analyze("# coding: latin-1\ndef f(p):\n    open(p)  # café\n".encode("latin-1"))
         self.assertEqual(len(result.findings), 1)
+
+    def test_iterator_edges_explain_creation_and_next_failures(self):
+        creation = analyze(dedent("""\
+            def f(p, rows):
+                x = open(p)
+                for _ in rows:
+                    pass
+                x.close()
+        """))
+        finding, = creation.findings
+        self.assertEqual((finding.exit_kind, finding.exit_line), ("raise", 3))
+        self.assertIn("iter() may raise", [event.description for event in finding.trace])
+
+        advance = analyze(dedent("""\
+            def f(p, rows):
+                x = None
+                for _ in rows:
+                    if x is None:
+                        x = open(p)
+                if x is not None:
+                    x.close()
+        """))
+        finding, = advance.findings
+        self.assertEqual((finding.acquisition.line, finding.exit_line), (5, 3))
+        self.assertIn("next() may raise", [event.description for event in finding.trace])
+
+    def test_iterator_runtime_exception_leaves_a_handle_open(self):
+        source = dedent("""\
+            def f(p, rows):
+                x = None
+                for _ in rows:
+                    if x is None:
+                        x = open(p)
+                if x is not None:
+                    x.close()
+        """)
+
+        def rows():
+            yield 1
+            raise RuntimeError("iterator failed")
+
+        with BytesIO() as stream:
+            namespace = {"open": lambda _: stream}
+            exec(compile(source, "<iterator-test>", "exec"), namespace)
+            with self.assertRaisesRegex(RuntimeError, "iterator failed"):
+                namespace["f"]("ignored", rows())
+            self.assertFalse(stream.closed)
+        self.assertEqual({f.exit_kind for f in analyze(source).findings}, {"raise"})
+
+    def test_stop_iteration_does_not_escape_next_as_an_exception(self):
+        source = dedent("""\
+            def f(p, rows):
+                x = None
+                try:
+                    for _ in rows:
+                        if x is None:
+                            x = open(p)
+                except StopIteration:
+                    return
+                except BaseException:
+                    if x is not None:
+                        x.close()
+                    raise
+                if x is not None:
+                    x.close()
+        """)
+        self.assertEqual(analyze(source).findings, ())
+
+    def test_unknown_range_arguments_are_checked_before_iteration(self):
+        source = dedent("""\
+            def f(p, amount):
+                x = open(p)
+                for _ in range(amount):
+                    pass
+                x.close()
+        """)
+        finding, = analyze(source).findings
+        self.assertEqual(finding.exit_kind, "raise")
+        self.assertIn("range argument conversion may raise",
+                      [event.description for event in finding.trace])
+
+    def test_builtin_text_has_no_opaque_iteration_edge(self):
+        source = dedent("""\
+            def f(p):
+                letters = "abc"
+                x = open(p)
+                for letter in letters:
+                    pass
+                x.close()
+        """)
+        self.assertEqual(analyze(source).findings, ())
+
+    def test_dict_size_change_can_raise_on_next(self):
+        source = dedent("""\
+            def f(p):
+                rows = {"a": 1, "b": 2}
+                x = open(p)
+                for key in rows:
+                    del rows[key]
+                x.close()
+        """)
+        finding, = analyze(source).findings
+        self.assertEqual((finding.exit_kind, finding.exit_line), ("raise", 4))
+        self.assertIn("next() may raise", [event.description for event in finding.trace])
+
+    def test_inferred_truth_contract_is_visible_and_opt_out_is_safe(self):
+        source = dedent("""\
+            def f(p, enabled):
+                x = open(p)
+                if enabled:
+                    x.close()
+                if not enabled:
+                    x.close()
+        """)
+        stable = analyze(source)
+        self.assertEqual(stable.findings, ())
+        note, = stable.coverage
+        self.assertIn("stable truthiness", note.reason)
+
+        class Toggle:
+            value = True
+
+            def __bool__(self):
+                self.value = not self.value
+                return self.value
+
+        with BytesIO() as stream:
+            namespace = {"open": lambda _: stream}
+            exec(compile(source, "<dynamic-truth-test>", "exec"), namespace)
+            namespace["f"]("ignored", Toggle())
+            self.assertFalse(stream.closed)
+        dynamic = analyze(source, options=Options(infer_guards=False))
+        self.assertEqual({f.exit_kind for f in dynamic.findings}, {"fallthrough"})
+        self.assertEqual(dynamic.coverage, ())
+
+    def test_exposed_parameter_is_not_treated_as_a_stable_truth_value(self):
+        source = dedent("""\
+            def f(p, enabled, observer):
+                observer(enabled)
+                x = open(p)
+                if enabled:
+                    x.close()
+                if not enabled:
+                    x.close()
+        """)
+        result = analyze(source)
+        self.assertEqual({f.exit_kind for f in result.findings}, {"fallthrough"})
+        self.assertEqual(result.coverage, ())
 
 
 class CommandTests(unittest.TestCase):
@@ -115,6 +284,21 @@ class CommandTests(unittest.TestCase):
             file = Path(directory) / "data.py"
             file.write_text("def f(self,p): self.a = open(p)\n", encoding="utf-8")
             self.assertEqual(self.cli("--strict-coverage", file).returncode, 2)
+
+    def test_annotated_guards_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "data.py"
+            file.write_text(dedent("""\
+                def f(path, enabled):
+                    stream = open(path)
+                    if enabled:
+                        stream.close()
+                    if not enabled:
+                        stream.close()
+            """), encoding="utf-8")
+            self.assertEqual(self.cli("--check", file).returncode, 0)
+            self.assertEqual(self.cli("--strict-coverage", file).returncode, 2)
+            self.assertEqual(self.cli("--annotated-guards-only", "--check", file).returncode, 1)
 
 
 if __name__ == "__main__":
