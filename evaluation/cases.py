@@ -78,6 +78,22 @@ CASES = (
             if not flag:
                 x.close()
     """),
+    case("complementary_unannotated_guards", "guards", """
+        def f(p, enabled):
+            x = open(p)  # site
+            if enabled:
+                x.close()
+            if not enabled:
+                x.close()
+    """),
+    case("same_unannotated_guard", "guards", """
+        def f(p, enabled):
+            x = open(p)  # leak
+            if enabled:
+                x.close()
+            if enabled:
+                x.close()
+    """),
     case("guard_alias_identity", "guards", """
         def f(p, flag: bool):
             saved = flag
@@ -274,6 +290,65 @@ CASES = (
             for _ in items:
                 x = open(p)  # site
                 x.close()
+    """),
+    case("unknown_iterator_raises", "loops", """
+        def f(p, items):
+            x = open(p)  # leak
+            for _ in items:
+                pass
+            x.close()
+    """),
+    case("next_raises_after_acquisition", "loops", """
+        def f(p, items):
+            x = None
+            for _ in items:
+                if x is None:
+                    x = open(p)  # leak
+            if x is not None:
+                x.close()
+    """),
+    case("finally_cleans_iter_failure", "loops", """
+        def f(p, items):
+            x = open(p)  # site
+            try:
+                for _ in items:
+                    pass
+            finally:
+                x.close()
+    """),
+    case("iterator_exhaustion_runs_else", "loops", """
+        def f(p):
+            x = open(p)  # site
+            try:
+                for _ in range(3, 0, -1):
+                    pass
+                else:
+                    x.close()
+            except StopIteration:
+                return
+    """),
+    case("invalid_range_step", "loops", """
+        def f(p):
+            x = open(p)  # leak
+            for _ in range(0, 5, 0):
+                pass
+            x.close()
+    """),
+    case("handled_range_failure", "loops", """
+        def f(p):
+            x = open(p)  # site
+            try:
+                range(0, 5, 0)
+            except ValueError:
+                x.close()
+    """),
+    case("list_iteration_via_alias", "loops", """
+        def f(p):
+            items = [1, 2]
+            x = open(p)  # site
+            for _ in items:
+                pass
+            x.close()
     """),
     case("break_runs_finally", "loops", """
         def f(p):

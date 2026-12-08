@@ -62,6 +62,31 @@ def generated_cases():
         )
         yield f"overwrite/{count}/{maintain_old}", source
 
+    for cleanup, task in product(("after", "finally", "with", "else"), ("pass", "read", "break")):
+        body = {"pass": "pass", "read": "stream.read()", "break": "if flag:\n    break"}[task]
+        loop = "for _ in rows:\n" + indent(body, "    ")
+        allocate = "stream = open('a')  # site\n"
+        if cleanup == "with":
+            program = "with open('a') as stream:  # site\n" + indent(loop, "    ")
+        elif cleanup == "finally":
+            program = allocate + "try:\n" + indent(loop, "    ") + "\nfinally:\n    stream.close()"
+        elif cleanup == "else":
+            program = allocate + loop + "\nelse:\n    stream.close()"
+        else:
+            program = allocate + loop + "\nstream.close()"
+        yield f"iterator/{cleanup}/{task}", "def entry(flag: bool):\n" + indent(program, "    ") + "\n"
+
+    for hint, complementary in product(("", ": bool"), (False, True)):
+        second = "not flag" if complementary else "flag"
+        yield f"guards/{bool(hint)}/{complementary}", (
+            f"def entry(flag{hint}):\n"
+            "    stream = open('a')  # site\n"
+            "    if flag:\n"
+            "        stream.close()\n"
+            f"    if {second}:\n"
+            "        stream.close()\n"
+        )
+
 
 class FakeStream:
     def __init__(self, opened_at, step):
@@ -84,8 +109,22 @@ class FakeStream:
         self.close()
 
 
+class FakeRows:
+    def __init__(self, step):
+        self.step = step
+        self.rows = iter((10, 20))
+
+    def __iter__(self):
+        self.step()
+        return self
+
+    def __next__(self):
+        self.step()
+        return next(self.rows)
+
+
 def concrete_oracle(source):
-    """Explore both Boolean inputs and every I/O failure schedule up to 9 operations."""
+    """Explore both Boolean inputs and every failure schedule up to 9 operations."""
     code = compile(source, "<generated-case>", "exec")
     leaks = set()
     runs = 0
@@ -108,7 +147,7 @@ def concrete_oracle(source):
                 opened.append(handle)
                 return handle
 
-            env = {"open": open_fake}
+            env = {"open": open_fake, "rows": FakeRows(step)}
             exec(code, env)
             transferred = None
             try:
