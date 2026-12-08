@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "closeflow"
+version = "0.1.0"
+description = "Static file handle ownership analysis for Python"
+requires-python = ">=3.12"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+closeflow = "closeflow.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["closeflow"]
