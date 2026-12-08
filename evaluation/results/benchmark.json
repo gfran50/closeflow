@@ -1,16 +1,16 @@
 {
   "manual": {
-    "programs": 42,
-    "sites": 46,
+    "programs": 51,
+    "sites": 55,
     "comparisons": {
       "syntax_baseline": {
         "tp": 10,
         "fp": 6,
-        "tn": 19,
-        "fn": 11,
+        "tn": 24,
+        "fn": 15,
         "precision": 0.625,
-        "recall": 0.47619047619047616,
-        "f1": 0.5405405405405406,
+        "recall": 0.4,
+        "f1": 0.4878048780487805,
         "mismatches": [
           {
             "case": "close_alias",
@@ -28,6 +28,13 @@
           },
           {
             "case": "guarded_leak",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "same_unannotated_guard",
             "missed": [
               2
             ],
@@ -118,6 +125,27 @@
             "extra": []
           },
           {
+            "case": "unknown_iterator_raises",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "next_raises_after_acquisition",
+            "missed": [
+              5
+            ],
+            "extra": []
+          },
+          {
+            "case": "invalid_range_step",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
             "case": "never_exits",
             "missed": [],
             "extra": [
@@ -134,9 +162,9 @@
         ]
       },
       "full": {
-        "tp": 21,
+        "tp": 25,
         "fp": 0,
-        "tn": 25,
+        "tn": 30,
         "fn": 0,
         "precision": 1.0,
         "recall": 1.0,
@@ -144,13 +172,13 @@
         "mismatches": []
       },
       "without_implicit_exceptions": {
-        "tp": 17,
+        "tp": 18,
         "fp": 0,
-        "tn": 25,
-        "fn": 4,
+        "tn": 30,
+        "fn": 7,
         "precision": 1.0,
-        "recall": 0.8095238095238095,
-        "f1": 0.8947368421052632,
+        "recall": 0.72,
+        "f1": 0.8372093023255814,
         "mismatches": [
           {
             "case": "read_throws",
@@ -174,6 +202,27 @@
             "extra": []
           },
           {
+            "case": "unknown_iterator_raises",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "next_raises_after_acquisition",
+            "missed": [
+              5
+            ],
+            "extra": []
+          },
+          {
+            "case": "invalid_range_step",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
             "case": "borrower",
             "missed": [
               4
@@ -183,16 +232,23 @@
         ]
       },
       "without_guard_correlation": {
-        "tp": 21,
-        "fp": 3,
-        "tn": 22,
+        "tp": 25,
+        "fp": 4,
+        "tn": 26,
         "fn": 0,
-        "precision": 0.875,
+        "precision": 0.8620689655172413,
         "recall": 1.0,
-        "f1": 0.9333333333333333,
+        "f1": 0.9259259259259259,
         "mismatches": [
           {
             "case": "complementary_guards",
+            "missed": [],
+            "extra": [
+              2
+            ]
+          },
+          {
+            "case": "complementary_unannotated_guards",
             "missed": [],
             "extra": [
               2
@@ -215,13 +271,13 @@
         ]
       },
       "without_helper_summaries": {
-        "tp": 20,
+        "tp": 24,
         "fp": 4,
-        "tn": 21,
+        "tn": 26,
         "fn": 1,
-        "precision": 0.8333333333333334,
-        "recall": 0.9523809523809523,
-        "f1": 0.8888888888888888,
+        "precision": 0.8571428571428571,
+        "recall": 0.96,
+        "f1": 0.9056603773584906,
         "mismatches": [
           {
             "case": "helper_closes",
@@ -263,11 +319,11 @@
     }
   },
   "differential": {
-    "programs": 64,
-    "executions": 65536,
-    "tp": 33,
+    "programs": 80,
+    "executions": 81920,
+    "tp": 41,
     "fp": 0,
-    "tn": 31,
+    "tn": 39,
     "fn": 0,
     "precision": 1.0,
     "recall": 1.0,

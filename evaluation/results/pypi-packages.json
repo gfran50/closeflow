@@ -1,0 +1,448 @@
+{
+  "packages": [
+    {
+      "package": "build",
+      "version": "1.3.0",
+      "wheel_sha256": "7145f0b5061ba90a1500d60bd1b13ca0a8a4cebdd0cc16ed8adf1c0e739f43b4",
+      "files": 13,
+      "physical_lines": 1651,
+      "files_with_analysis": 2,
+      "detected_sites": 1,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 2,
+      "truncated_files": 0,
+      "state_steps": 2008,
+      "diagnostics": [
+        {
+          "file": "build/__main__.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "_build_in_current_env",
+              "line": 154,
+              "reason": "unmodeled expression: GeneratorExp"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "build/_builder.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "_parse_build_system_table",
+              "line": 88,
+              "reason": "unmodeled expression: GeneratorExp"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "package": "click",
+      "version": "8.2.1",
+      "wheel_sha256": "61a3265b914e850b85317d0b3109c7f8cd35a670f963866005d6ef1d5175a12b",
+      "files": 15,
+      "physical_lines": 10138,
+      "files_with_analysis": 4,
+      "detected_sites": 4,
+      "sites_with_findings": 2,
+      "findings": 2,
+      "coverage_notes": 3,
+      "truncated_files": 0,
+      "state_steps": 2948,
+      "diagnostics": [
+        {
+          "file": "click/_compat.py",
+          "findings": [
+            {
+              "acquisition": {
+                "function": "_wrap_io_open",
+                "line": 366,
+                "column": 16
+              },
+              "owner": "open_stream",
+              "exit_kind": "raise",
+              "exit_line": 448,
+              "trace": [
+                {
+                  "line": 383,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 393,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 397,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 404,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 406,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 423,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 426,
+                  "description": "while condition is True"
+                },
+                {
+                  "line": 433,
+                  "description": "break"
+                },
+                {
+                  "line": 444,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 447,
+                  "description": "call _wrap_io_open"
+                },
+                {
+                  "line": 365,
+                  "description": "if condition is True"
+                },
+                {
+                  "line": 366,
+                  "description": "acquire handle at column 16"
+                },
+                {
+                  "line": 366,
+                  "description": "_wrap_io_open returns ownership"
+                },
+                {
+                  "line": 448,
+                  "description": "opaque call may raise"
+                },
+                {
+                  "line": 448,
+                  "description": "open_stream exits with this handle open"
+                }
+              ]
+            },
+            {
+              "acquisition": {
+                "function": "_wrap_io_open",
+                "line": 368,
+                "column": 12
+              },
+              "owner": "open_stream",
+              "exit_kind": "raise",
+              "exit_line": 448,
+              "trace": [
+                {
+                  "line": 383,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 393,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 397,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 404,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 406,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 423,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 426,
+                  "description": "while condition is True"
+                },
+                {
+                  "line": 433,
+                  "description": "break"
+                },
+                {
+                  "line": 444,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 447,
+                  "description": "call _wrap_io_open"
+                },
+                {
+                  "line": 365,
+                  "description": "if condition is False"
+                },
+                {
+                  "line": 368,
+                  "description": "acquire handle at column 12"
+                },
+                {
+                  "line": 368,
+                  "description": "_wrap_io_open returns ownership"
+                },
+                {
+                  "line": 448,
+                  "description": "opaque call may raise"
+                },
+                {
+                  "line": 448,
+                  "description": "open_stream exits with this handle open"
+                }
+              ]
+            }
+          ],
+          "coverage": [
+            {
+              "function": "open_stream",
+              "line": 394,
+              "reason": "ownership escapes: handle stored in a container"
+            },
+            {
+              "function": "open_stream",
+              "line": 448,
+              "reason": "ownership escapes: handle passed to an opaque call"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "click/_termui_impl.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "open_url",
+              "line": 666,
+              "reason": "unsupported statement: FunctionDef"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "package": "filelock",
+      "version": "3.18.0",
+      "wheel_sha256": "c401f4f8377c4464e6db25fff06205fd89bdd83b65eb0488ed1b160f780e21de",
+      "files": 9,
+      "physical_lines": 1100,
+      "files_with_analysis": 1,
+      "detected_sites": 0,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 0,
+      "truncated_files": 0,
+      "state_steps": 53,
+      "diagnostics": []
+    },
+    {
+      "package": "joblib",
+      "version": "1.5.1",
+      "wheel_sha256": "4719a31f054c7d766948dcd83e9613686b27114f190f717cec7eaa2084f8a74a",
+      "files": 21,
+      "physical_lines": 9465,
+      "files_with_analysis": 6,
+      "detected_sites": 9,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 5,
+      "truncated_files": 0,
+      "state_steps": 6317,
+      "diagnostics": [
+        {
+          "file": "joblib/compressor.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "BinaryZlibFile.__init__",
+              "line": 289,
+              "reason": "ownership escapes: write to attribute or item"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "joblib/numpy_pickle.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "dump",
+              "line": 600,
+              "reason": "ownership escapes: handle passed to an opaque call"
+            },
+            {
+              "function": "load",
+              "line": 736,
+              "reason": "ownership escapes: handle passed to an opaque call"
+            },
+            {
+              "function": "load_temporary_memmap",
+              "line": 651,
+              "reason": "ownership escapes: handle passed to an opaque call"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "joblib/numpy_pickle_compat.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "load_compatibility",
+              "line": 235,
+              "reason": "ownership escapes: handle passed to an opaque call"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "package": "python-dotenv",
+      "version": "1.1.1",
+      "wheel_sha256": "31f23644fe2602f88ff55e1f5c79ba497e01224ee7737937930c448e4d0e24dc",
+      "files": 8,
+      "physical_lines": 961,
+      "files_with_analysis": 0,
+      "detected_sites": 0,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 3,
+      "truncated_files": 0,
+      "state_steps": 0,
+      "diagnostics": [
+        {
+          "file": "dotenv/cli.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "stream_file",
+              "line": 54,
+              "reason": "async function or generator"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "dotenv/main.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "DotEnv._get_stream",
+              "line": 53,
+              "reason": "async function or generator"
+            },
+            {
+              "function": "rewrite",
+              "line": 131,
+              "reason": "async function or generator"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "package": "requests",
+      "version": "2.32.5",
+      "wheel_sha256": "2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6",
+      "files": 18,
+      "physical_lines": 5623,
+      "files_with_analysis": 0,
+      "detected_sites": 0,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 0,
+      "truncated_files": 0,
+      "state_steps": 0,
+      "diagnostics": []
+    },
+    {
+      "package": "tinydb",
+      "version": "4.8.2",
+      "wheel_sha256": "f97030ee5cbc91eeadd1d7af07ab0e48ceb04aa63d4a983adbaca4cba16e86c3",
+      "files": 10,
+      "physical_lines": 2170,
+      "files_with_analysis": 1,
+      "detected_sites": 2,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 1,
+      "truncated_files": 0,
+      "state_steps": 116,
+      "diagnostics": [
+        {
+          "file": "tinydb/storages.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "JSONStorage.__init__",
+              "line": 116,
+              "reason": "ownership escapes: write to attribute or item"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "package": "toml",
+      "version": "0.10.2",
+      "wheel_sha256": "806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b",
+      "files": 5,
+      "physical_lines": 1425,
+      "files_with_analysis": 1,
+      "detected_sites": 1,
+      "sites_with_findings": 0,
+      "findings": 0,
+      "coverage_notes": 3,
+      "truncated_files": 0,
+      "state_steps": 4122,
+      "diagnostics": [
+        {
+          "file": "toml/decoder.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "load",
+              "line": 134,
+              "reason": "call summary budget exhausted for loads"
+            },
+            {
+              "function": "load",
+              "line": 138,
+              "reason": "unmodeled expression: ListComp"
+            },
+            {
+              "function": "load",
+              "line": 156,
+              "reason": "call summary budget exhausted for loads"
+            }
+          ],
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "files": 99,
+    "physical_lines": 32533,
+    "files_with_analysis": 15,
+    "detected_sites": 17,
+    "sites_with_findings": 2,
+    "findings": 2,
+    "coverage_notes": 17,
+    "truncated_files": 0,
+    "state_steps": 15564
+  }
+}

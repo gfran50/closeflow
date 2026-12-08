@@ -121,7 +121,7 @@
           "reason": "unsupported statement: FunctionDef"
         }
       ],
-      "states": 825,
+      "states": 1150,
       "truncated": false
     },
     "gzip.py": {
@@ -193,7 +193,7 @@
           "reason": "unmodeled expression: ListComp"
         }
       ],
-      "states": 1371,
+      "states": 1416,
       "truncated": false
     },
     "netrc.py": {

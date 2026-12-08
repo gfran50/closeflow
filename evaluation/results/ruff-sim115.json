@@ -1,0 +1,210 @@
+{
+  "ruff_version": "0.12.0",
+  "ruff_rule": "SIM115",
+  "programs": 51,
+  "labeled_sites": 55,
+  "closeflow": {
+    "tp": 25,
+    "fp": 0,
+    "tn": 30,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "mismatches": []
+  },
+  "ruff": {
+    "tp": 23,
+    "fp": 24,
+    "tn": 6,
+    "fn": 2,
+    "precision": 0.48936170212765956,
+    "recall": 0.92,
+    "f1": 0.6388888888888888,
+    "mismatches": [
+      {
+        "case": "direct_close",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "close_alias",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "close_one_of_two",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "rebound_old_leaks",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "complementary_guards",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "complementary_unannotated_guards",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "guard_alias_identity",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "sentinel",
+        "missed": [],
+        "extra": [
+          4
+        ]
+      },
+      {
+        "case": "walrus",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "with_alias_rebound",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "finally_clean",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "try_except_recovers",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "later_open_throws",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "helper_closes",
+        "missed": [],
+        "extra": [
+          5
+        ]
+      },
+      {
+        "case": "factory_dropped",
+        "missed": [
+          2
+        ],
+        "extra": []
+      },
+      {
+        "case": "context_distinguishes_helpers",
+        "missed": [],
+        "extra": [
+          6
+        ]
+      },
+      {
+        "case": "named_default_binding",
+        "missed": [],
+        "extra": [
+          6
+        ]
+      },
+      {
+        "case": "returned_borrow",
+        "missed": [],
+        "extra": [
+          5
+        ]
+      },
+      {
+        "case": "loop_releases_each",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "finally_cleans_iter_failure",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "iterator_exhaustion_runs_else",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "handled_range_failure",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "list_iteration_via_alias",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "break_runs_finally",
+        "missed": [],
+        "extra": [
+          3
+        ]
+      },
+      {
+        "case": "never_exits",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "pathlib",
+        "missed": [
+          4
+        ],
+        "extra": []
+      }
+    ]
+  },
+  "ruff_reports_outside_labeled_sites": []
+}
