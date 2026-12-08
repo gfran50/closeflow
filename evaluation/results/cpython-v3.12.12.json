@@ -1,0 +1,361 @@
+{
+  "source_tag": "v3.12.12",
+  "files": {
+    "configparser.py": {
+      "lines": 1333,
+      "site_audit": [
+        {
+          "line": 683,
+          "column": 22,
+          "label": "with"
+        }
+      ],
+      "detected_sites": [
+        [
+          683,
+          22
+        ]
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 684,
+          "function": "RawConfigParser.read",
+          "reason": "ownership escapes: handle passed to an opaque call"
+        }
+      ],
+      "states": 462,
+      "truncated": false
+    },
+    "filecmp.py": {
+      "lines": 315,
+      "site_audit": [
+        {
+          "line": 77,
+          "column": 10,
+          "label": "with"
+        },
+        {
+          "line": 77,
+          "column": 33,
+          "label": "with"
+        }
+      ],
+      "detected_sites": [
+        [
+          77,
+          10
+        ],
+        [
+          77,
+          33
+        ]
+      ],
+      "findings": [],
+      "coverage": [],
+      "states": 482,
+      "truncated": false
+    },
+    "fileinput.py": {
+      "lines": 442,
+      "site_audit": [
+        {
+          "line": 338,
+          "column": 30,
+          "label": "object_owner"
+        },
+        {
+          "line": 343,
+          "column": 36,
+          "label": "object_owner"
+        },
+        {
+          "line": 370,
+          "column": 34,
+          "label": "object_owner"
+        },
+        {
+          "line": 412,
+          "column": 16,
+          "label": "return_transfer"
+        }
+      ],
+      "detected_sites": [
+        [
+          338,
+          30
+        ],
+        [
+          343,
+          36
+        ],
+        [
+          370,
+          34
+        ],
+        [
+          412,
+          16
+        ]
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 338,
+          "function": "FileInput._readline",
+          "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 343,
+          "function": "FileInput._readline",
+          "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 370,
+          "function": "FileInput._readline",
+          "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 421,
+          "function": "hook_encoded",
+          "reason": "unsupported statement: FunctionDef"
+        }
+      ],
+      "states": 825,
+      "truncated": false
+    },
+    "gzip.py": {
+      "lines": 711,
+      "site_audit": [
+        {
+          "line": 201,
+          "column": 44,
+          "label": "object_owner"
+        },
+        {
+          "line": 691,
+          "column": 21,
+          "label": "confirmed_exception"
+        },
+        {
+          "line": 698,
+          "column": 21,
+          "label": "confirmed_exception"
+        }
+      ],
+      "detected_sites": [
+        [
+          201,
+          44
+        ],
+        [
+          691,
+          21
+        ],
+        [
+          698,
+          21
+        ]
+      ],
+      "findings": [
+        {
+          "line": 691,
+          "column": 21,
+          "exit": "raise",
+          "exit_line": 701
+        },
+        {
+          "line": 698,
+          "column": 21,
+          "exit": "raise",
+          "exit_line": 699
+        }
+      ],
+      "coverage": [
+        {
+          "line": 201,
+          "function": "GzipFile.__init__",
+          "reason": "ownership escapes: write to attribute or item"
+        }
+      ],
+      "states": 6195,
+      "truncated": false
+    },
+    "linecache.py": {
+      "lines": 185,
+      "site_audit": [],
+      "detected_sites": [],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 115,
+          "function": "updatecache",
+          "reason": "unmodeled expression: ListComp"
+        }
+      ],
+      "states": 1371,
+      "truncated": false
+    },
+    "netrc.py": {
+      "lines": 192,
+      "site_audit": [
+        {
+          "line": 74,
+          "column": 18,
+          "label": "with"
+        },
+        {
+          "line": 77,
+          "column": 18,
+          "label": "with"
+        }
+      ],
+      "detected_sites": [
+        [
+          74,
+          18
+        ],
+        [
+          77,
+          18
+        ]
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 75,
+          "function": "netrc.__init__",
+          "reason": "ownership escapes: handle passed to an opaque call"
+        },
+        {
+          "line": 78,
+          "function": "netrc.__init__",
+          "reason": "ownership escapes: handle passed to an opaque call"
+        }
+      ],
+      "states": 238,
+      "truncated": false
+    },
+    "plistlib.py": {
+      "lines": 911,
+      "site_audit": [],
+      "detected_sites": [],
+      "findings": [],
+      "coverage": [],
+      "states": 0,
+      "truncated": false
+    },
+    "pstats.py": {
+      "lines": 778,
+      "site_audit": [
+        {
+          "line": 142,
+          "column": 18,
+          "label": "with"
+        },
+        {
+          "line": 197,
+          "column": 14,
+          "label": "with"
+        }
+      ],
+      "detected_sites": [
+        [
+          142,
+          18
+        ],
+        [
+          197,
+          14
+        ]
+      ],
+      "findings": [],
+      "coverage": [],
+      "states": 202,
+      "truncated": false
+    },
+    "tokenize.py": {
+      "lines": 594,
+      "site_audit": [
+        {
+          "line": 457,
+          "column": 14,
+          "label": "wrapper_owner"
+        }
+      ],
+      "detected_sites": [
+        [
+          457,
+          14
+        ]
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 508,
+          "function": "main",
+          "reason": "unsupported statement: FunctionDef"
+        },
+        {
+          "line": 459,
+          "function": "open",
+          "reason": "ownership escapes: bound method escapes"
+        }
+      ],
+      "states": 75,
+      "truncated": false
+    },
+    "wave.py": {
+      "lines": 653,
+      "site_audit": [
+        {
+          "line": 282,
+          "column": 17,
+          "label": "object_owner"
+        },
+        {
+          "line": 443,
+          "column": 17,
+          "label": "object_owner"
+        }
+      ],
+      "detected_sites": [
+        [
+          282,
+          17
+        ],
+        [
+          443,
+          17
+        ]
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "line": 283,
+          "function": "Wave_read.__init__",
+          "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 444,
+          "function": "Wave_write.__init__",
+          "reason": "ownership escapes: write to attribute or item"
+        }
+      ],
+      "states": 110,
+      "truncated": false
+    }
+  },
+  "gzip_replays": [
+    {
+      "acquisition_line": 691,
+      "injected_error": "injected while reading",
+      "still_open_at_unwind": true
+    },
+    {
+      "acquisition_line": 698,
+      "injected_error": "injected while opening the wrapper",
+      "still_open_at_unwind": true
+    }
+  ]
+}

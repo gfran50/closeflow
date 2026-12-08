@@ -1,0 +1,277 @@
+{
+  "manual": {
+    "programs": 42,
+    "sites": 46,
+    "comparisons": {
+      "syntax_baseline": {
+        "tp": 10,
+        "fp": 6,
+        "tn": 19,
+        "fn": 11,
+        "precision": 0.625,
+        "recall": 0.47619047619047616,
+        "f1": 0.5405405405405406,
+        "mismatches": [
+          {
+            "case": "close_alias",
+            "missed": [],
+            "extra": [
+              2
+            ]
+          },
+          {
+            "case": "rebound_old_leaks",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "guarded_leak",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "guard_reassigned",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "with_alias_rebound",
+            "missed": [],
+            "extra": [
+              2
+            ]
+          },
+          {
+            "case": "read_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "try_else_may_throw",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "finally_replaces_return",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "later_open_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "helper_closes",
+            "missed": [],
+            "extra": [
+              5
+            ]
+          },
+          {
+            "case": "factory_dropped",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "named_default_binding",
+            "missed": [],
+            "extra": [
+              6
+            ]
+          },
+          {
+            "case": "returned_borrow",
+            "missed": [],
+            "extra": [
+              5
+            ]
+          },
+          {
+            "case": "loop_recency",
+            "missed": [
+              3
+            ],
+            "extra": []
+          },
+          {
+            "case": "unknown_loop_recency",
+            "missed": [
+              4
+            ],
+            "extra": []
+          },
+          {
+            "case": "never_exits",
+            "missed": [],
+            "extra": [
+              2
+            ]
+          },
+          {
+            "case": "borrower",
+            "missed": [
+              4
+            ],
+            "extra": []
+          }
+        ]
+      },
+      "full": {
+        "tp": 21,
+        "fp": 0,
+        "tn": 25,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mismatches": []
+      },
+      "without_implicit_exceptions": {
+        "tp": 17,
+        "fp": 0,
+        "tn": 25,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.8095238095238095,
+        "f1": 0.8947368421052632,
+        "mismatches": [
+          {
+            "case": "read_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "try_else_may_throw",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "later_open_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "borrower",
+            "missed": [
+              4
+            ],
+            "extra": []
+          }
+        ]
+      },
+      "without_guard_correlation": {
+        "tp": 21,
+        "fp": 3,
+        "tn": 22,
+        "fn": 0,
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1": 0.9333333333333333,
+        "mismatches": [
+          {
+            "case": "complementary_guards",
+            "missed": [],
+            "extra": [
+              2
+            ]
+          },
+          {
+            "case": "guard_alias_identity",
+            "missed": [],
+            "extra": [
+              3
+            ]
+          },
+          {
+            "case": "context_distinguishes_helpers",
+            "missed": [],
+            "extra": [
+              6
+            ]
+          }
+        ]
+      },
+      "without_helper_summaries": {
+        "tp": 20,
+        "fp": 4,
+        "tn": 21,
+        "fn": 1,
+        "precision": 0.8333333333333334,
+        "recall": 0.9523809523809523,
+        "f1": 0.8888888888888888,
+        "mismatches": [
+          {
+            "case": "helper_closes",
+            "missed": [],
+            "extra": [
+              5
+            ]
+          },
+          {
+            "case": "factory_dropped",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "context_distinguishes_helpers",
+            "missed": [],
+            "extra": [
+              6
+            ]
+          },
+          {
+            "case": "named_default_binding",
+            "missed": [],
+            "extra": [
+              6
+            ]
+          },
+          {
+            "case": "returned_borrow",
+            "missed": [],
+            "extra": [
+              5
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "differential": {
+    "programs": 64,
+    "executions": 65536,
+    "tp": 33,
+    "fp": 0,
+    "tn": 31,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "mismatches": []
+  }
+}
