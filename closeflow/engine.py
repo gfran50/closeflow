@@ -18,6 +18,7 @@ from .frontend import (
 )
 from .model import (
     Atom,
+    BoundMethod,
     CallStack,
     ClosingContext,
     Coverage,
@@ -441,6 +442,11 @@ class Analyzer:
             resolved = (
                 head.value.name if not receiver and isinstance(head.value, Symbol) else target
             )
+            actual_receiver = head.value
+            actual_method = method
+            if not receiver and isinstance(head.value, BoundMethod):
+                actual_receiver = head.value.receiver
+                actual_method = head.value.name
             for current, values, failure in self.expressions.values(
                 parts, head.state, scope, stack
             ):
@@ -449,7 +455,7 @@ class Analyzer:
                 else:
                     outputs.extend(
                         self.invoke(
-                            node, current, head.value, method, resolved, values, scope, stack
+                            node, current, actual_receiver, actual_method, resolved, values, scope, stack
                         )
                     )
         return unique(outputs)

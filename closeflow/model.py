@@ -54,13 +54,23 @@ class ClosingContext:
     resource: Resource
 
 
-Value = Atom | Guard | Symbol | Resource | ClosingContext
+@dataclass(frozen=True)
+class BoundMethod:
+    """A callable keeps the receiver evaluated at attribute access."""
+
+    receiver: Atom | Resource
+    name: str
+
+
+Value = Atom | Guard | Symbol | Resource | ClosingContext | BoundMethod
 CallStack = tuple[int, ...]
 
 
 def owns_focus(value: Value) -> bool:
     if isinstance(value, ClosingContext):
         value = value.resource
+    elif isinstance(value, BoundMethod):
+        value = value.receiver
     return isinstance(value, Resource) and value.selected
 
 

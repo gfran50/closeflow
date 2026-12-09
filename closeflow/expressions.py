@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from .frontend import Scope, literal
 from .model import (
     Atom,
+    BoundMethod,
     CallStack,
     ClosingContext,
     Flow,
@@ -108,13 +109,21 @@ class Expressions:
                 value = standard_stream(resolved)
             elif isinstance(f.value, ClosingContext) and node.attr == "thing":
                 value = f.value.resource
+            elif (f.value is Atom.SOCKET and node.attr == "makefile") or (
+                f.value is Atom.PATH and node.attr == "open"
+            ):
+                value = BoundMethod(f.value, node.attr)
+            elif isinstance(f.value, Resource) and node.attr == "close":
+                value = BoundMethod(f.value, node.attr)
             elif isinstance(f.value, Resource) and f.value.selected:
                 if f.value.kind is ResourceKind.STREAM and node.attr == "closed":
                     value = Atom.FALSE if f.state.live else Atom.UNKNOWN
-                elif node.attr == "close" or borrowed_method(f.value, node.attr):
+                elif borrowed_method(f.value, node.attr):
                     escaped = self.analyzer.escape(f.state, node, scope, "bound method escapes")
                     outputs.append(Flow(escaped, value=Atom.UNKNOWN))
                     continue
+            elif node.attr == "makefile":
+                self.analyzer.unsupported(scope, node, "makefile receiver is not resolved to a socket")
             outputs.append(Flow(f.state, value=value))
         return outputs
 
@@ -208,7 +217,7 @@ class Expressions:
     def choices(self, state: State, value: Value) -> tuple[TruthChoice, ...]:
         if value in FALSE_VALUES:
             return ((state, False),)
-        if isinstance(value, (Resource, ClosingContext)) or value in TRUE_VALUES:
+        if isinstance(value, (Resource, ClosingContext, BoundMethod)) or value in TRUE_VALUES:
             return ((state, True),)
         if isinstance(value, Guard) and self.analyzer.options.correlate_guards:
             previous = dict(state.facts).get(value.name)
