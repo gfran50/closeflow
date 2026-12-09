@@ -70,9 +70,19 @@
           "label": "object_owner"
         },
         {
+          "line": 351,
+          "column": 36,
+          "label": "object_owner"
+        },
+        {
           "line": 370,
           "column": 34,
           "label": "object_owner"
+        },
+        {
+          "line": 407,
+          "column": 18,
+          "label": "confirmed_exception"
         },
         {
           "line": 412,
@@ -90,15 +100,30 @@
           36
         ],
         [
+          351,
+          36
+        ],
+        [
           370,
           34
+        ],
+        [
+          407,
+          18
         ],
         [
           412,
           16
         ]
       ],
-      "findings": [],
+      "findings": [
+        {
+          "line": 407,
+          "column": 18,
+          "exit": "raise",
+          "exit_line": 416
+        }
+      ],
       "coverage": [
         {
           "line": 338,
@@ -111,9 +136,29 @@
           "reason": "ownership escapes: write to attribute or item"
         },
         {
+          "line": 350,
+          "function": "FileInput._readline",
+          "reason": "unmodeled acquisition: os.open (raw file descriptor ownership)"
+        },
+        {
+          "line": 351,
+          "function": "FileInput._readline",
+          "reason": "ownership escapes: write to attribute or item"
+        },
+        {
           "line": 370,
           "function": "FileInput._readline",
           "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 416,
+          "function": "hook_compressed",
+          "reason": "ownership escapes: handle passed to an opaque call"
+        },
+        {
+          "line": 416,
+          "function": "hook_compressed",
+          "reason": "unmodeled acquisition: io.TextIOWrapper (text wrapper and backing stream ownership)"
         },
         {
           "line": 421,
@@ -121,7 +166,7 @@
           "reason": "unsupported statement: FunctionDef"
         }
       ],
-      "states": 1150,
+      "states": 1257,
       "truncated": false
     },
     "gzip.py": {
@@ -176,9 +221,14 @@
           "line": 201,
           "function": "GzipFile.__init__",
           "reason": "ownership escapes: write to attribute or item"
+        },
+        {
+          "line": 73,
+          "function": "open",
+          "reason": "unmodeled acquisition: io.TextIOWrapper (text wrapper and backing stream ownership)"
         }
       ],
-      "states": 6195,
+      "states": 6284,
       "truncated": false
     },
     "linecache.py": {
@@ -300,6 +350,11 @@
           "line": 459,
           "function": "open",
           "reason": "ownership escapes: bound method escapes"
+        },
+        {
+          "line": 461,
+          "function": "open",
+          "reason": "unmodeled acquisition: io.TextIOWrapper (text wrapper and backing stream ownership)"
         }
       ],
       "states": 75,
@@ -357,5 +412,10 @@
       "injected_error": "injected while opening the wrapper",
       "still_open_at_unwind": true
     }
-  ]
+  ],
+  "fileinput_replay": {
+    "acquisition_line": 407,
+    "observed_error": "LookupError",
+    "still_open_at_unwind": true
+  }
 }

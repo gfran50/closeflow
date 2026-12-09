@@ -6,13 +6,13 @@
       "wheel_sha256": "7145f0b5061ba90a1500d60bd1b13ca0a8a4cebdd0cc16ed8adf1c0e739f43b4",
       "files": 13,
       "physical_lines": 1651,
-      "files_with_analysis": 2,
+      "files_with_analysis": 3,
       "detected_sites": 1,
       "sites_with_findings": 0,
       "findings": 0,
-      "coverage_notes": 2,
+      "coverage_notes": 6,
       "truncated_files": 0,
-      "state_steps": 2008,
+      "state_steps": 2202,
       "diagnostics": [
         {
           "file": "build/__main__.py",
@@ -31,9 +31,36 @@
           "findings": [],
           "coverage": [
             {
+              "function": "ProjectBuilder.metadata_path",
+              "line": 316,
+              "reason": "unmodeled acquisition: zipfile.ZipFile (ZIP archive ownership)"
+            },
+            {
+              "function": "ProjectBuilder.metadata_path",
+              "line": 319,
+              "reason": "unmodeled expression: GeneratorExp"
+            },
+            {
               "function": "_parse_build_system_table",
               "line": 88,
               "reason": "unmodeled expression: GeneratorExp"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "build/env.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "_PipBackend.install_requirements",
+              "line": 266,
+              "reason": "unmodeled acquisition: tempfile.NamedTemporaryFile (temporary file ownership)"
+            },
+            {
+              "function": "_fs_supports_symlink",
+              "line": 337,
+              "reason": "unmodeled acquisition: tempfile.NamedTemporaryFile (temporary file ownership)"
             }
           ],
           "truncated": false
@@ -47,12 +74,12 @@
       "files": 15,
       "physical_lines": 10138,
       "files_with_analysis": 4,
-      "detected_sites": 4,
+      "detected_sites": 5,
       "sites_with_findings": 2,
       "findings": 2,
-      "coverage_notes": 3,
+      "coverage_notes": 4,
       "truncated_files": 0,
-      "state_steps": 2948,
+      "state_steps": 3325,
       "diagnostics": [
         {
           "file": "click/_compat.py",
@@ -210,6 +237,11 @@
             },
             {
               "function": "open_stream",
+              "line": 432,
+              "reason": "unmodeled acquisition: os.open (raw file descriptor ownership)"
+            },
+            {
+              "function": "open_stream",
               "line": 448,
               "reason": "ownership escapes: handle passed to an opaque call"
             }
@@ -240,10 +272,23 @@
       "detected_sites": 0,
       "sites_with_findings": 0,
       "findings": 0,
-      "coverage_notes": 0,
+      "coverage_notes": 1,
       "truncated_files": 0,
       "state_steps": 53,
-      "diagnostics": []
+      "diagnostics": [
+        {
+          "file": "filelock/_soft.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "SoftFileLock._acquire",
+              "line": 27,
+              "reason": "unmodeled acquisition: os.open (raw file descriptor ownership)"
+            }
+          ],
+          "truncated": false
+        }
+      ]
     },
     {
       "package": "joblib",
@@ -251,13 +296,13 @@
       "wheel_sha256": "4719a31f054c7d766948dcd83e9613686b27114f190f717cec7eaa2084f8a74a",
       "files": 21,
       "physical_lines": 9465,
-      "files_with_analysis": 6,
+      "files_with_analysis": 7,
       "detected_sites": 9,
       "sites_with_findings": 0,
       "findings": 0,
-      "coverage_notes": 5,
+      "coverage_notes": 6,
       "truncated_files": 0,
-      "state_steps": 6317,
+      "state_steps": 6363,
       "diagnostics": [
         {
           "file": "joblib/compressor.py",
@@ -301,6 +346,18 @@
               "function": "load_compatibility",
               "line": 235,
               "reason": "ownership escapes: handle passed to an opaque call"
+            }
+          ],
+          "truncated": false
+        },
+        {
+          "file": "joblib/numpy_pickle_utils.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "_validate_fileobject_and_memmap",
+              "line": 131,
+              "reason": "async function or generator"
             }
           ],
           "truncated": false
@@ -358,14 +415,32 @@
       "wheel_sha256": "2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6",
       "files": 18,
       "physical_lines": 5623,
-      "files_with_analysis": 0,
+      "files_with_analysis": 1,
       "detected_sites": 0,
       "sites_with_findings": 0,
       "findings": 0,
-      "coverage_notes": 0,
+      "coverage_notes": 2,
       "truncated_files": 0,
-      "state_steps": 0,
-      "diagnostics": []
+      "state_steps": 165,
+      "diagnostics": [
+        {
+          "file": "requests/utils.py",
+          "findings": [],
+          "coverage": [
+            {
+              "function": "atomic_open",
+              "line": 296,
+              "reason": "async function or generator"
+            },
+            {
+              "function": "extract_zipped_paths",
+              "line": 281,
+              "reason": "unmodeled acquisition: zipfile.ZipFile (ZIP archive ownership)"
+            }
+          ],
+          "truncated": false
+        }
+      ]
     },
     {
       "package": "tinydb",
@@ -437,12 +512,24 @@
   "totals": {
     "files": 99,
     "physical_lines": 32533,
-    "files_with_analysis": 15,
-    "detected_sites": 17,
+    "files_with_analysis": 18,
+    "detected_sites": 18,
     "sites_with_findings": 2,
     "findings": 2,
-    "coverage_notes": 17,
+    "coverage_notes": 26,
     "truncated_files": 0,
-    "state_steps": 15564
+    "state_steps": 16346
+  },
+  "median_scan_ms": 1020.56,
+  "timing": {
+    "samples_ms": [
+      1010.95,
+      1022.52,
+      1020.08,
+      1020.56,
+      1026.2
+    ],
+    "platform": "Windows",
+    "python": "3.12.12"
   }
 }

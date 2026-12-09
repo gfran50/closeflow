@@ -1,16 +1,16 @@
 {
   "manual": {
-    "programs": 51,
-    "sites": 55,
+    "programs": 53,
+    "sites": 57,
     "comparisons": {
       "syntax_baseline": {
         "tp": 10,
         "fp": 6,
-        "tn": 24,
-        "fn": 15,
+        "tn": 25,
+        "fn": 16,
         "precision": 0.625,
-        "recall": 0.4,
-        "f1": 0.4878048780487805,
+        "recall": 0.38461538461538464,
+        "f1": 0.47619047619047616,
         "mismatches": [
           {
             "case": "close_alias",
@@ -56,6 +56,13 @@
           },
           {
             "case": "read_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "text_decode_escapes_oserror",
             "missed": [
               2
             ],
@@ -162,9 +169,9 @@
         ]
       },
       "full": {
-        "tp": 25,
+        "tp": 26,
         "fp": 0,
-        "tn": 30,
+        "tn": 31,
         "fn": 0,
         "precision": 1.0,
         "recall": 1.0,
@@ -174,14 +181,21 @@
       "without_implicit_exceptions": {
         "tp": 18,
         "fp": 0,
-        "tn": 30,
-        "fn": 7,
+        "tn": 31,
+        "fn": 8,
         "precision": 1.0,
-        "recall": 0.72,
-        "f1": 0.8372093023255814,
+        "recall": 0.6923076923076923,
+        "f1": 0.8181818181818182,
         "mismatches": [
           {
             "case": "read_throws",
+            "missed": [
+              2
+            ],
+            "extra": []
+          },
+          {
+            "case": "text_decode_escapes_oserror",
             "missed": [
               2
             ],
@@ -232,13 +246,13 @@
         ]
       },
       "without_guard_correlation": {
-        "tp": 25,
+        "tp": 26,
         "fp": 4,
-        "tn": 26,
+        "tn": 27,
         "fn": 0,
-        "precision": 0.8620689655172413,
+        "precision": 0.8666666666666667,
         "recall": 1.0,
-        "f1": 0.9259259259259259,
+        "f1": 0.9285714285714286,
         "mismatches": [
           {
             "case": "complementary_guards",
@@ -271,13 +285,13 @@
         ]
       },
       "without_helper_summaries": {
-        "tp": 24,
+        "tp": 25,
         "fp": 4,
-        "tn": 26,
+        "tn": 27,
         "fn": 1,
-        "precision": 0.8571428571428571,
-        "recall": 0.96,
-        "f1": 0.9056603773584906,
+        "precision": 0.8620689655172413,
+        "recall": 0.9615384615384616,
+        "f1": 0.9090909090909091,
         "mismatches": [
           {
             "case": "helper_closes",

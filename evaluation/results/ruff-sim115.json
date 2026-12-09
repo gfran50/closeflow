@@ -1,12 +1,12 @@
 {
   "ruff_version": "0.12.0",
   "ruff_rule": "SIM115",
-  "programs": 51,
-  "labeled_sites": 55,
+  "programs": 53,
+  "labeled_sites": 57,
   "closeflow": {
-    "tp": 25,
+    "tp": 26,
     "fp": 0,
-    "tn": 30,
+    "tn": 31,
     "fn": 0,
     "precision": 1.0,
     "recall": 1.0,
@@ -14,13 +14,13 @@
     "mismatches": []
   },
   "ruff": {
-    "tp": 23,
-    "fp": 24,
+    "tp": 24,
+    "fp": 25,
     "tn": 6,
     "fn": 2,
-    "precision": 0.48936170212765956,
-    "recall": 0.92,
-    "f1": 0.6388888888888888,
+    "precision": 0.4897959183673469,
+    "recall": 0.9230769230769231,
+    "f1": 0.64,
     "mismatches": [
       {
         "case": "direct_close",
@@ -101,6 +101,13 @@
       },
       {
         "case": "try_except_recovers",
+        "missed": [],
+        "extra": [
+          2
+        ]
+      },
+      {
+        "case": "binary_read_oserror",
         "missed": [],
         "extra": [
           2
