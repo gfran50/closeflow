@@ -1,5 +1,6 @@
 """Finite abstract values and public diagnostics."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from enum import Enum, auto
 
@@ -12,9 +13,8 @@ class Atom(Enum):
     TRUTHY = auto()
     FALSY = auto()
     NONNONE_FALSE = auto()
-    TRACKED = auto()
-    OTHER_FILE = auto()
     PATH = auto()
+    SOCKET = auto()
     BUILTIN_ITERABLE = auto()
     KEY_ITERABLE = auto()
     EMPTY_TEXT = auto()
@@ -31,7 +31,37 @@ class Symbol:
     name: str
 
 
-Value = Atom | Guard | Symbol
+class ResourceKind(Enum):
+    STREAM = auto()
+    ARCHIVE = auto()
+    CONNECTION = auto()
+
+
+@dataclass(frozen=True)
+class Resource:
+    """Handle protocol and membership in the tracked allocation."""
+
+    kind: ResourceKind
+    selected: bool = False
+    may_decode: bool = False
+    error: str = "io"
+
+
+@dataclass(frozen=True)
+class ClosingContext:
+    """A contextlib.closing wrapper holds a resource for scope exit."""
+
+    resource: Resource
+
+
+Value = Atom | Guard | Symbol | Resource | ClosingContext
+CallStack = tuple[int, ...]
+
+
+def owns_focus(value: Value) -> bool:
+    if isinstance(value, ClosingContext):
+        value = value.resource
+    return isinstance(value, Resource) and value.selected
 
 
 @dataclass(frozen=True, order=True)
@@ -87,6 +117,11 @@ class Flow:
     value: Value = Atom.NONE
     error: str | None = None
     line: int = 0
+
+
+def unique(flows: Iterable[Flow]) -> tuple[Flow, ...]:
+    """Join equal abstract flows and retain one deterministic trace."""
+    return tuple(dict.fromkeys(flows))
 
 
 @dataclass(frozen=True, order=True)

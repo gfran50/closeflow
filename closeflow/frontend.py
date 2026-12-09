@@ -2,6 +2,7 @@
 
 import ast
 from collections import defaultdict
+from collections.abc import Iterable, Iterator, Set
 from dataclasses import dataclass
 
 from .model import Atom, State, Symbol, Value
@@ -70,11 +71,16 @@ class Scope:
     locals: set[str]
 
 
-def signature_names(node):
+def signature_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[str, ...]:
     return tuple(
         arg.arg
-        for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
-                    node.args.vararg, node.args.kwarg)
+        for arg in (
+            *node.args.posonlyargs,
+            *node.args.args,
+            *node.args.kwonlyargs,
+            node.args.vararg,
+            node.args.kwarg,
+        )
         if arg is not None
     )
 
@@ -95,7 +101,7 @@ def literal(node: ast.AST | None) -> Value:
     return Atom.UNKNOWN
 
 
-def test_leaves(node):
+def test_leaves(node: ast.expr) -> Iterator[ast.Name]:
     if isinstance(node, ast.Name):
         yield node
     elif isinstance(node, ast.BoolOp):
@@ -109,8 +115,10 @@ def truth_only_parameters(scope: Scope) -> set[str]:
     """Select unchanged unannotated parameters used only in repeated truth tests."""
     args = scope.node.args
     candidates = {
-        arg.arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs)
-        if arg.annotation is None and arg.arg not in scope.bindings.writes
+        arg.arg
+        for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs)
+        if arg.annotation is None
+        and arg.arg not in scope.bindings.writes
         and arg.arg not in scope.bindings.external
     }
     if not candidates:
@@ -124,8 +132,11 @@ def truth_only_parameters(scope: Scope) -> set[str]:
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
                 if node.id in candidates:
                     loads[node.id].append(node)
-    return {name for name, uses in loads.items()
-            if len(uses) >= 2 and all(use in tested for use in uses)}
+    return {
+        name
+        for name, uses in loads.items()
+        if len(uses) >= 2 and all(use in tested for use in uses)
+    }
 
 
 def integer_literal(node: ast.expr) -> int | None:
@@ -147,21 +158,46 @@ def literal_range(node: ast.Call) -> range | None:
     if node.keywords or not 1 <= len(node.args) <= 3:
         raise TypeError("range requires one to three positional arguments")
     values = [integer_literal(arg) for arg in node.args]
-    if any(value is None and isinstance(arg, ast.Constant) for value, arg in zip(values, node.args)):
+    if any(
+        value is None and isinstance(arg, ast.Constant) for value, arg in zip(values, node.args)
+    ):
         raise TypeError("range requires integer arguments")
     if all(value is not None for value in values):
         return range(*values)
     return None
 
 
-def bind_call(scope, positional, keywords):
+def key_loop_may_mutate(node: ast.For) -> bool:
+    """Prove a loop body only reads keys or updates bare local bindings."""
+    harmless = (
+        ast.Pass,
+        ast.Break,
+        ast.Continue,
+        ast.Return,
+        ast.Expr,
+        ast.Assign,
+        ast.Name,
+        ast.Constant,
+        ast.Load,
+        ast.Store,
+    )
+    return any(
+        not isinstance(part, harmless)
+        for root in (node.target, *node.body)
+        for part in ast.walk(root)
+    )
+
+
+def bind_call(
+    scope: Scope, positional: tuple[Value, ...], keywords: tuple[tuple[str, Value], ...]
+) -> tuple[tuple[str, Value], ...] | None:
     args = scope.node.args
     parameters = (*args.posonlyargs, *args.args)
     names = [arg.arg for arg in parameters]
     if args.vararg or args.kwarg or len(positional) > len(names):
         return None
     env = dict(zip(names, positional))
-    keyword_names = set(names[len(args.posonlyargs):]) | {a.arg for a in args.kwonlyargs}
+    keyword_names = set(names[len(args.posonlyargs) :]) | {a.arg for a in args.kwonlyargs}
     for name, value in keywords:
         if name not in keyword_names or name in env:
             return None
@@ -181,8 +217,11 @@ def bind_call(scope, positional, keywords):
 
 
 class Module:
-    def __init__(self, tree):
-        self.scopes = []
+    """Lexical bindings for one module, including directly callable helpers."""
+
+    def __init__(self, tree: ast.Module) -> None:
+        self.body = tree.body
+        self.scopes: list[Scope] = []
         bindings = Bindings(tree.body)
         self.globals = {
             name: Symbol(writes[0])
@@ -191,7 +230,7 @@ class Module:
         }
         self.bound = set(bindings.writes)
         self.wildcard = "*" in self.bound
-        self.helpers = {}
+        self.helpers: dict[str, Scope] = {}
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 scope = self.add_scope(node, node.name)
@@ -207,19 +246,21 @@ class Module:
             self.globals.pop(name, None)
             self.helpers.pop(name, None)
 
-    def add_scope(self, node, name):
+    def add_scope(self, node: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> Scope:
         bindings = Bindings(node.body)
         locals_ = (set(bindings.writes) | set(signature_names(node))) - bindings.external
         scope = Scope(node, name, bindings, locals_)
         self.scopes.append(scope)
         return scope
 
-    def resolve(self, node: ast.AST, scope: Scope, state: State) -> str | None:
+    def resolve(self, node: ast.AST, scope: Scope | None, state: State) -> str | None:
         if isinstance(node, ast.Name):
             value = state.lookup(node.id)
             if isinstance(value, Symbol):
                 return value.name
-            if node.id in scope.locals or node.id in scope.bindings.external:
+            if scope is not None and (
+                node.id in scope.locals or node.id in scope.bindings.external
+            ):
                 return None
             if node.id in self.globals:
                 return self.globals[node.id].name
@@ -231,26 +272,52 @@ class Module:
                 return f"{base}.{node.attr}"
         return None
 
+    def module_acquisitions(self, acquisitions: Set[str]) -> Iterator[tuple[ast.Call, str]]:
+        """Find statically named constructors in code outside function entry scopes."""
+        pending = list(reversed(self.body))
+        while pending:
+            node = pending.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                continue
+            if isinstance(node, ast.Call):
+                name = self.resolve(node.func, None, State())
+                if name in acquisitions:
+                    yield node, name
+            pending.extend(reversed(list(ast.iter_child_nodes(node))))
+
     def helper(self, node: ast.AST, scope: Scope) -> Scope | None:
-        if (isinstance(node, ast.Name) and node.id not in scope.locals
-                and node.id not in scope.bindings.external and not self.wildcard):
+        if (
+            isinstance(node, ast.Name)
+            and node.id not in scope.locals
+            and node.id not in scope.bindings.external
+            and not self.wildcard
+        ):
             return self.helpers.get(node.id)
         return None
 
-    def acquisition_roots(self, openers):
+    def acquisition_roots(self, acquisitions: Set[str]) -> set[int]:
         """Over-select local entry scopes that could introduce an analyzed handle."""
-        aliases = {"open", *(name for name, value in self.globals.items() if value.name in openers)}
-        direct = set()
-        dependencies = {}
+        aliases = {
+            "open",
+            *(name for name, value in self.globals.items() if value.name in acquisitions),
+        }
+        members = {"open", "makefile", *(name.rsplit(".", 1)[-1] for name in acquisitions)}
+        direct: set[int] = set()
+        dependencies: dict[int, set[int]] = {}
         for scope in self.scopes:
             line = scope.node.lineno
             dependencies[line] = set()
-            body_nodes = (n for stmt in scope.node.body for n in ast.walk(stmt))
+            body_nodes: Iterable[ast.AST] = (n for stmt in scope.node.body for n in ast.walk(stmt))
             for node in body_nodes:
-                if ((isinstance(node, ast.Name) and node.id in aliases)
-                        or (isinstance(node, ast.Attribute) and node.attr == "open")
-                        or (isinstance(node, ast.ImportFrom)
-                            and any(item.name == "open" for item in node.names))):
+                if (
+                    (isinstance(node, ast.Name) and node.id in aliases)
+                    or (isinstance(node, ast.Attribute) and node.attr in members)
+                    or (
+                        isinstance(node, ast.ImportFrom)
+                        and node.level == 0
+                        and any(f"{node.module}.{item.name}" in acquisitions for item in node.names)
+                    )
+                ):
                     direct.add(line)
                 if isinstance(node, ast.Call):
                     helper = self.helper(node.func, scope)
