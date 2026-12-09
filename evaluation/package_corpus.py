@@ -13,6 +13,7 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 from closeflow import analyze
+from evaluation.package_labels import compare_labels, replay_click
 
 
 @dataclass(frozen=True)
@@ -91,12 +92,16 @@ def scan_sources(sources):
     result["files"] = len(sources)
     result["physical_lines"] = sum(len(contents.splitlines()) for _, contents in sources)
     diagnostics = []
+    sites = []
     for name, contents in sources:
         scan = analyze(contents, filename=name)
         result["files_with_analysis"] += int(scan.states > 0)
         result["state_steps"] += scan.states
         result["detected_sites"] += len(scan.sites)
-        result["sites_with_findings"] += len({f.acquisition for f in scan.findings})
+        flagged = {finding.acquisition for finding in scan.findings}
+        result["sites_with_findings"] += len(flagged)
+        sites.extend({"file": name, **asdict(site), "has_finding": site in flagged}
+                     for site in scan.sites)
         result["findings"] += len(scan.findings)
         result["coverage_notes"] += len(scan.coverage)
         result["truncated_files"] += int(scan.truncated)
@@ -107,7 +112,7 @@ def scan_sources(sources):
                 "coverage": [asdict(note) for note in scan.coverage],
                 "truncated": scan.truncated,
             })
-    return {**result, "diagnostics": diagnostics}
+    return {**result, "sites": sites, "diagnostics": diagnostics}
 
 
 def evaluate(directory, fetch=False, timings=False):
@@ -116,7 +121,10 @@ def evaluate(directory, fetch=False, timings=False):
     work = [(p, package_sources(p, directory, fetch)) for p in PACKAGES]
     packages = [{"package": p.name, "version": p.version, "wheel_sha256": p.digest,
                  **scan_sources(sources)} for p, sources in work]
+    click_sources = next(sources for p, sources in work if p.name == "click")
     report = {"packages": packages,
+              "ownership_labels": compare_labels(packages),
+              "exception_replay": replay_click(dict(click_sources)["click/_compat.py"]),
               "totals": {key: sum(package[key] for package in packages) for key in COUNTS}}
     if timings:
         samples = []
