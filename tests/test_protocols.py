@@ -36,8 +36,43 @@ class ProtocolTests(unittest.TestCase):
             result = analyze("import socket\n" + declaration + expression)
             self.assertEqual(len(result.sites), 1)
             self.assertEqual(len(result.findings), 1)
-        unresolved = analyze("def f(sock):\n    sock.makefile()\n")
-        self.assertIn("makefile receiver", unresolved.coverage[0].reason)
+        for calls in ("    sock.makefile()\n", "    factory = sock.makefile\n    factory()\n"):
+            with self.subTest(calls=calls):
+                unresolved = analyze("def f(sock):\n" + calls)
+                self.assertEqual(unresolved.sites, ())
+                self.assertIn("makefile receiver", unresolved.coverage[0].reason)
+
+    def test_bound_socket_factory_retains_receiver_after_rebinding(self):
+        source = dedent("""\
+            import socket
+            def f(sock: socket.socket):
+                factory = sock.makefile
+                sock = None
+                stream = factory("rb")
+                return stream.read()
+        """)
+        result = analyze(source)
+        self.assertEqual({s.line for s in result.sites}, {5})
+        self.assertEqual({f.exit_kind for f in result.findings}, {"return", "raise"})
+        self.assertEqual(result.coverage, ())
+
+    def test_bound_path_factory_and_close_keep_the_owned_object(self):
+        source = dedent("""\
+            from pathlib import Path
+            def f(path: Path):
+                factory = path.open
+                stream = factory("rb")
+                release = stream.close
+                stream = None
+                release()
+        """)
+        result = analyze(source)
+        self.assertEqual(len(result.sites), 1)
+        self.assertEqual(result.findings, ())
+
+    def test_bound_close_is_not_a_release_until_invoked(self):
+        source = 'def f(p):\n    stream = open(p)\n    release = stream.close\n'
+        self.assertEqual({f.exit_kind for f in analyze(source).findings}, {"fallthrough"})
 
     def test_sqlite_context_ends_transaction_and_keeps_connection(self):
         source = dedent("""\
