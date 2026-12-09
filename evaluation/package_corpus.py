@@ -1,10 +1,11 @@
 """Scan a hash-pinned set of Python packages from PyPI."""
 
 import argparse
+import json
+import platform
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from io import BytesIO
-import json
 from pathlib import Path, PurePosixPath
 from statistics import median
 from time import perf_counter
@@ -123,8 +124,10 @@ def evaluate(directory, fetch=False, timings=False):
             start = perf_counter()
             for _, sources in work:
                 scan_sources(sources)
-            samples.append((perf_counter() - start) * 1000)
-        report["median_scan_ms"] = round(median(samples), 2)
+            samples.append(round((perf_counter() - start) * 1000, 2))
+        report["median_scan_ms"] = median(samples)
+        report["timing"] = {"samples_ms": samples, "platform": platform.system(),
+                            "python": platform.python_version()}
     return report
 
 

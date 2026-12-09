@@ -1,11 +1,12 @@
 """Reproduce the tagged CPython audit and the two gzip fault injections."""
 
 import argparse
+import gzip
 import hashlib
 import io
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 from urllib.request import urlopen
@@ -32,7 +33,8 @@ AUDIT = {
     "configparser.py": {(683, 22): "with"},
     "filecmp.py": {(77, 10): "with", (77, 33): "with"},
     "fileinput.py": {(338, 30): "object_owner", (343, 36): "object_owner",
-                     (370, 34): "object_owner", (412, 16): "return_transfer"},
+                     (351, 36): "object_owner", (370, 34): "object_owner",
+                     (407, 18): "confirmed_exception", (412, 16): "return_transfer"},
     "gzip.py": {(201, 44): "object_owner", (691, 21): "confirmed_exception",
                 (698, 21): "confirmed_exception"},
     "linecache.py": {},
@@ -95,6 +97,22 @@ def replay_gzip(data):
     return rows
 
 
+def replay_fileinput(data):
+    """Exercise the standard library hook with an invalid text encoding."""
+    if hashlib.sha256(data).hexdigest() != SHA256["fileinput.py"]:
+        raise ValueError("fileinput.py byte integrity check failed")
+    module = ModuleType("closeflow_cpython_fileinput")
+    exec(compile(data, "verified-cpython/fileinput.py", "exec"), module.__dict__)
+    with io.BytesIO() as handle, patch.object(gzip, "open", return_value=handle):
+        error = None
+        try:
+            module.hook_compressed("sample.gz", "r", encoding="closeflow-invalid-codec")
+        except LookupError as caught:
+            error = type(caught).__name__
+        return {"acquisition_line": 407, "observed_error": error,
+                "still_open_at_unwind": not handle.closed}
+
+
 def evaluate(directory, fetch=False):
     if fetch:
         directory.mkdir(parents=True, exist_ok=True)
@@ -122,8 +140,12 @@ def evaluate(directory, fetch=False):
         }
         if name == "gzip.py":
             report["gzip_replays"] = replay_gzip(source)
+        elif name == "fileinput.py":
+            report["fileinput_replay"] = replay_fileinput(source)
     matches &= all(row["injected_error"] and row["still_open_at_unwind"]
                    for row in report["gzip_replays"])
+    replay = report["fileinput_replay"]
+    matches &= replay["observed_error"] == "LookupError" and replay["still_open_at_unwind"]
     return report, matches
 
 

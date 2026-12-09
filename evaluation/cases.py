@@ -164,6 +164,24 @@ CASES = (
             x = open(p)  # site
             try:
                 x.read()
+            except (OSError, UnicodeError):
+                pass
+            x.close()
+    """),
+    case("text_decode_escapes_oserror", "unwind", """
+        def f(p):
+            x = open(p, encoding="utf-8")  # leak
+            try:
+                x.read()
+            except OSError:
+                pass
+            x.close()
+    """),
+    case("binary_read_oserror", "unwind", """
+        def f(p):
+            x = open(p, "rb")  # site
+            try:
+                x.read()
             except OSError:
                 pass
             x.close()
