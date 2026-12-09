@@ -330,7 +330,8 @@
           }
         ]
       }
-    }
+    },
+    "median_full_analysis_ms": 45.71
   },
   "differential": {
     "programs": 80,

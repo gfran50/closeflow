@@ -13,6 +13,15 @@
       "coverage_notes": 6,
       "truncated_files": 0,
       "state_steps": 2202,
+      "sites": [
+        {
+          "file": "build/_builder.py",
+          "function": "_read_pyproject_toml",
+          "line": 62,
+          "column": 14,
+          "has_finding": false
+        }
+      ],
       "diagnostics": [
         {
           "file": "build/__main__.py",
@@ -80,6 +89,43 @@
       "coverage_notes": 4,
       "truncated_files": 0,
       "state_steps": 3325,
+      "sites": [
+        {
+          "file": "click/_compat.py",
+          "function": "_wrap_io_open",
+          "line": 366,
+          "column": 16,
+          "has_finding": true
+        },
+        {
+          "file": "click/_compat.py",
+          "function": "_wrap_io_open",
+          "line": 368,
+          "column": 12,
+          "has_finding": true
+        },
+        {
+          "file": "click/_termui_impl.py",
+          "function": "Editor.edit",
+          "line": 635,
+          "column": 18,
+          "has_finding": false
+        },
+        {
+          "file": "click/_termui_impl.py",
+          "function": "Editor.edit",
+          "line": 652,
+          "column": 18,
+          "has_finding": false
+        },
+        {
+          "file": "click/utils.py",
+          "function": "LazyFile.__init__",
+          "line": 139,
+          "column": 17,
+          "has_finding": false
+        }
+      ],
       "diagnostics": [
         {
           "file": "click/_compat.py",
@@ -275,6 +321,7 @@
       "coverage_notes": 1,
       "truncated_files": 0,
       "state_steps": 53,
+      "sites": [],
       "diagnostics": [
         {
           "file": "filelock/_soft.py",
@@ -303,6 +350,71 @@
       "coverage_notes": 6,
       "truncated_files": 0,
       "state_steps": 6363,
+      "sites": [
+        {
+          "file": "joblib/_store_backends.py",
+          "function": "FileSystemStoreBackend.configure",
+          "line": 470,
+          "column": 14,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/compressor.py",
+          "function": "BinaryZlibFile.__init__",
+          "line": 289,
+          "column": 24,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/logger.py",
+          "function": "PrintTime.__call__",
+          "line": 150,
+          "column": 22,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/logger.py",
+          "function": "PrintTime.__init__",
+          "line": 125,
+          "column": 22,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/numpy_pickle.py",
+          "function": "dump",
+          "line": 599,
+          "column": 14,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/numpy_pickle.py",
+          "function": "load",
+          "line": 735,
+          "column": 14,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/numpy_pickle.py",
+          "function": "load_temporary_memmap",
+          "line": 650,
+          "column": 10,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/numpy_pickle_compat.py",
+          "function": "ZNDArrayWrapper.read",
+          "line": 156,
+          "column": 14,
+          "has_finding": false
+        },
+        {
+          "file": "joblib/numpy_pickle_compat.py",
+          "function": "load_compatibility",
+          "line": 230,
+          "column": 10,
+          "has_finding": false
+        }
+      ],
       "diagnostics": [
         {
           "file": "joblib/compressor.py",
@@ -377,6 +489,7 @@
       "coverage_notes": 3,
       "truncated_files": 0,
       "state_steps": 0,
+      "sites": [],
       "diagnostics": [
         {
           "file": "dotenv/cli.py",
@@ -422,6 +535,7 @@
       "coverage_notes": 2,
       "truncated_files": 0,
       "state_steps": 165,
+      "sites": [],
       "diagnostics": [
         {
           "file": "requests/utils.py",
@@ -455,6 +569,22 @@
       "coverage_notes": 1,
       "truncated_files": 0,
       "state_steps": 116,
+      "sites": [
+        {
+          "file": "tinydb/storages.py",
+          "function": "JSONStorage.__init__",
+          "line": 116,
+          "column": 24,
+          "has_finding": false
+        },
+        {
+          "file": "tinydb/storages.py",
+          "function": "touch",
+          "line": 32,
+          "column": 10,
+          "has_finding": false
+        }
+      ],
       "diagnostics": [
         {
           "file": "tinydb/storages.py",
@@ -483,6 +613,15 @@
       "coverage_notes": 3,
       "truncated_files": 0,
       "state_steps": 4122,
+      "sites": [
+        {
+          "file": "toml/decoder.py",
+          "function": "load",
+          "line": 133,
+          "column": 14,
+          "has_finding": false
+        }
+      ],
       "diagnostics": [
         {
           "file": "toml/decoder.py",
@@ -509,6 +648,150 @@
       ]
     }
   ],
+  "ownership_labels": [
+    {
+      "file": "build/_builder.py",
+      "line": 62,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "click/_compat.py",
+      "line": 366,
+      "column": 16,
+      "label": "injected_exception",
+      "has_finding": true
+    },
+    {
+      "file": "click/_compat.py",
+      "line": 368,
+      "column": 12,
+      "label": "injected_exception",
+      "has_finding": true
+    },
+    {
+      "file": "click/_termui_impl.py",
+      "line": 635,
+      "column": 18,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "click/_termui_impl.py",
+      "line": 652,
+      "column": 18,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "click/utils.py",
+      "line": 139,
+      "column": 17,
+      "label": "explicit_close",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/_store_backends.py",
+      "line": 470,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/compressor.py",
+      "line": 289,
+      "column": 24,
+      "label": "object_field",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/logger.py",
+      "line": 125,
+      "column": 22,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/logger.py",
+      "line": 150,
+      "column": 22,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/numpy_pickle.py",
+      "line": 599,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/numpy_pickle.py",
+      "line": 650,
+      "column": 10,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/numpy_pickle.py",
+      "line": 735,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/numpy_pickle_compat.py",
+      "line": 156,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "joblib/numpy_pickle_compat.py",
+      "line": 230,
+      "column": 10,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "tinydb/storages.py",
+      "line": 32,
+      "column": 10,
+      "label": "context_manager",
+      "has_finding": false
+    },
+    {
+      "file": "tinydb/storages.py",
+      "line": 116,
+      "column": 24,
+      "label": "object_field",
+      "has_finding": false
+    },
+    {
+      "file": "toml/decoder.py",
+      "line": 133,
+      "column": 14,
+      "label": "context_manager",
+      "has_finding": false
+    }
+  ],
+  "exception_replay": [
+    {
+      "file": "click/_compat.py",
+      "line": 366,
+      "mode": "wb",
+      "exception_line": 448,
+      "open_after_exception": true
+    },
+    {
+      "file": "click/_compat.py",
+      "line": 368,
+      "mode": "w",
+      "exception_line": 448,
+      "open_after_exception": true
+    }
+  ],
   "totals": {
     "files": 99,
     "physical_lines": 32533,
@@ -520,14 +803,14 @@
     "truncated_files": 0,
     "state_steps": 16346
   },
-  "median_scan_ms": 1020.56,
+  "median_scan_ms": 1037.62,
   "timing": {
     "samples_ms": [
-      1010.95,
-      1022.52,
-      1020.08,
-      1020.56,
-      1026.2
+      1041.42,
+      1048.23,
+      1022.38,
+      1032.28,
+      1037.62
     ],
     "platform": "Windows",
     "python": "3.12.12"
