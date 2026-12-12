@@ -163,10 +163,10 @@
         {
           "line": 421,
           "function": "hook_encoded",
-          "reason": "unsupported statement: FunctionDef"
+          "reason": "nested FunctionDef treated as opaque"
         }
       ],
-      "states": 1257,
+      "states": 1259,
       "truncated": false
     },
     "gzip.py": {
@@ -233,8 +233,19 @@
     },
     "linecache.py": {
       "lines": 185,
-      "site_audit": [],
-      "detected_sites": [],
+      "site_audit": [
+        {
+          "line": 141,
+          "column": 14,
+          "label": "with"
+        }
+      ],
+      "detected_sites": [
+        [
+          141,
+          14
+        ]
+      ],
       "findings": [],
       "coverage": [
         {
@@ -243,7 +254,7 @@
           "reason": "unmodeled expression: ListComp"
         }
       ],
-      "states": 1416,
+      "states": 1530,
       "truncated": false
     },
     "netrc.py": {
@@ -344,12 +355,17 @@
         {
           "line": 508,
           "function": "main",
+          "reason": "nested FunctionDef treated as opaque"
+        },
+        {
+          "line": 512,
+          "function": "main",
           "reason": "unsupported statement: FunctionDef"
         },
         {
           "line": 459,
           "function": "open",
-          "reason": "ownership escapes: bound method escapes"
+          "reason": "ownership escapes: handle passed to an opaque call"
         },
         {
           "line": 461,
@@ -357,7 +373,7 @@
           "reason": "unmodeled acquisition: io.TextIOWrapper (text wrapper and backing stream ownership)"
         }
       ],
-      "states": 75,
+      "states": 76,
       "truncated": false
     },
     "wave.py": {
