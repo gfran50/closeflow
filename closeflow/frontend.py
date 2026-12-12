@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator, Set
 from dataclasses import dataclass
 
 from .model import Atom, State, Symbol, Value
+from .protocols import API_REFERENCES
 
 
 class Bindings(ast.NodeVisitor):
@@ -216,6 +217,16 @@ def bind_call(
     return tuple(sorted(env.items()))
 
 
+def module_statements(body: list[ast.stmt]) -> Iterator[ast.stmt]:
+    """Include both sides of platform guards as possible entry points."""
+    for stmt in body:
+        if isinstance(stmt, ast.If):
+            yield from module_statements(stmt.body)
+            yield from module_statements(stmt.orelse)
+        else:
+            yield stmt
+
+
 class Module:
     """Lexical bindings for one module, including directly callable helpers."""
 
@@ -231,10 +242,14 @@ class Module:
         self.bound = set(bindings.writes)
         self.wildcard = "*" in self.bound
         self.helpers: dict[str, Scope] = {}
-        for node in tree.body:
+        for node in module_statements(tree.body):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 scope = self.add_scope(node, node.name)
-                if bindings.writes[node.name] == [node] and not node.decorator_list:
+                if (
+                    node in tree.body
+                    and bindings.writes[node.name] == [node]
+                    and not node.decorator_list
+                ):
                     self.helpers[node.name] = scope
             elif isinstance(node, ast.ClassDef):
                 for item in node.body:
@@ -245,6 +260,53 @@ class Module:
         for name in mutated_globals:
             self.globals.pop(name, None)
             self.helpers.pop(name, None)
+        if not self.wildcard:
+            self.record_aliases(bindings, mutated_globals)
+
+    def record_aliases(self, bindings: Bindings, mutated: set[str]) -> None:
+        """Propagate single-write, unconditional module aliases in source order."""
+        for stmt in self.body:
+            if isinstance(stmt, ast.Assign):
+                targets = stmt.targets
+            elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+                targets = [stmt.target]
+            else:
+                continue
+            name = self.resolve(stmt.value, None, State())
+            if name not in API_REFERENCES:
+                continue
+            for target in targets:
+                if (
+                    isinstance(target, ast.Name)
+                    and target.id not in mutated
+                    and len(bindings.writes[target.id]) == 1
+                ):
+                    self.globals[target.id] = Symbol(name)
+
+    def annotation_name(self, node: ast.expr | None) -> str | None:
+        """Resolve simple forward references without executing annotation code."""
+        if node is None:
+            return None
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            parts = node.value.strip().split(".")
+            if not all(part.isidentifier() for part in parts):
+                return None
+            base = self.resolve(ast.Name(id=parts[0], ctx=ast.Load()), None, State())
+            return ".".join([base, *parts[1:]]) if base else None
+        return self.resolve(node, None, State())
+
+    def is_context_generator(self, node: ast.FunctionDef) -> bool:
+        """Accept standalone yields under a single standard context manager decorator."""
+        if len(node.decorator_list) != 1:
+            return False
+        if self.resolve(node.decorator_list[0], None, State()) != "contextlib.contextmanager":
+            return False
+        statements = {stmt.value for stmt in ast.walk(node) if isinstance(stmt, ast.Expr)}
+        return all(
+            not isinstance(expr, (ast.YieldFrom, ast.Await))
+            and (not isinstance(expr, ast.Yield) or expr in statements)
+            for expr in ast.walk(node)
+        )
 
     def add_scope(self, node: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> Scope:
         bindings = Bindings(node.body)
@@ -278,6 +340,10 @@ class Module:
         while pending:
             node = pending.pop()
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                if not isinstance(node, ast.Lambda):
+                    pending.extend(node.decorator_list)
+                pending.extend(node.args.defaults)
+                pending.extend(expr for expr in node.args.kw_defaults if expr is not None)
                 continue
             if isinstance(node, ast.Call):
                 name = self.resolve(node.func, None, State())

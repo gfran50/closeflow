@@ -109,7 +109,9 @@ class Analyzer:
             node = scope.node
             if node.lineno not in roots:
                 continue
-            if isinstance(node, ast.AsyncFunctionDef) or scope.bindings.suspends:
+            if isinstance(node, ast.AsyncFunctionDef) or (
+                scope.bindings.suspends and not self.module.is_context_generator(node)
+            ):
                 self.unsupported(scope, node, "async function or generator")
                 continue
             if node.args.defaults or node.args.kw_defaults:
@@ -122,11 +124,8 @@ class Analyzer:
                 inferred = truth_only_parameters(scope)
             env: dict[str, Value] = {}
             for arg in arguments:
-                annotation = arg.annotation
-                is_bool = (isinstance(annotation, ast.Name) and annotation.id == "bool") or (
-                    isinstance(annotation, ast.Constant) and annotation.value == "bool"
-                )
-                if is_bool and "bool" not in self.module.bound and not self.module.wildcard:
+                annotation = self.module.annotation_name(arg.annotation)
+                if annotation == "builtins.bool":
                     env[arg.arg] = Guard(f"{scope.name}@{node.lineno}:{arg.arg}")
                 elif arg.arg in inferred:
                     env[arg.arg] = Guard(f"{scope.name}@{node.lineno}:{arg.arg}")
@@ -135,15 +134,9 @@ class Analyzer:
                         arg,
                         f"assumes stable truthiness for unannotated parameter {arg.arg!r}",
                     )
-                elif (
-                    annotation is not None
-                    and self.module.resolve(annotation, scope, State()) in PATH_TYPES
-                ):
+                elif annotation in PATH_TYPES:
                     env[arg.arg] = Atom.PATH
-                elif (
-                    annotation is not None
-                    and self.module.resolve(annotation, scope, State()) in SOCKET_TYPES
-                ):
+                elif annotation in SOCKET_TYPES:
                     env[arg.arg] = Atom.SOCKET
             try:
                 self.solve_scope(scope, State(env=tuple(sorted(env.items()))), (node.lineno,))
@@ -217,6 +210,8 @@ class Analyzer:
     ) -> Iterable[Flow]:
         """Dispatch structured statement transfers."""
         match node:
+            case ast.Expr(value=ast.Yield() as suspension):
+                return self.context_yield(suspension, state, scope, stack)
             case ast.Expr(value=value):
                 return self.discard(self.expressions.evaluate(value, state, scope, stack))
             case ast.Assign() | ast.AnnAssign() | ast.AugAssign():
@@ -256,11 +251,38 @@ class Analyzer:
                 return outputs
             case ast.Import() | ast.ImportFrom():
                 return (Flow(self.import_bindings(node, state)),)
+            case ast.FunctionDef() if not (
+                node.decorator_list or node.args.defaults or any(node.args.kw_defaults)
+            ):
+                self.unsupported(scope, node, "nested FunctionDef treated as opaque")
+                return (Flow(state.bind(node.name, Atom.UNKNOWN)),)
             case ast.Pass() | ast.Global() | ast.Nonlocal():
                 return (Flow(state),)
             case _:
                 self.unsupported(scope, node, f"unsupported statement: {type(node).__name__}")
                 return ()
+
+    def context_yield(
+        self, node: ast.Yield, state: State, scope: Scope, stack: CallStack
+    ) -> tuple[Flow, ...]:
+        """The client borrows yielded handles. Resume normally or throw into the generator."""
+        value = node.value
+        if isinstance(value, ast.Tuple):
+            parts = value.elts
+        else:
+            parts = [] if value is None else [value]
+        outputs = []
+        for current, _, failure in self.expressions.values(parts, state, scope, stack):
+            if failure:
+                outputs.append(failure)
+            else:
+                resumed = current.note(node.lineno, "context body returns")
+                outputs.extend(
+                    self.may_raise(
+                        (Flow(resumed),), current, node, "?", "context body may raise at yield"
+                    )
+                )
+        return unique(outputs)
 
     def branch(self, node: ast.If, state: State, scope: Scope, stack: CallStack) -> list[Flow]:
         outputs = []
@@ -455,7 +477,14 @@ class Analyzer:
                 else:
                     outputs.extend(
                         self.invoke(
-                            node, current, actual_receiver, actual_method, resolved, values, scope, stack
+                            node,
+                            current,
+                            actual_receiver,
+                            actual_method,
+                            resolved,
+                            values,
+                            scope,
+                            stack,
                         )
                     )
         return unique(outputs)
@@ -482,6 +511,8 @@ class Analyzer:
             )
         elif method == "makefile":
             self.unsupported(scope, node, "makefile receiver is not resolved to a socket")
+        elif method == "open" and target is None:
+            self.unsupported(scope, node, "open receiver is unresolved")
 
         if target in PATH_TYPES:
             return self.may_raise(

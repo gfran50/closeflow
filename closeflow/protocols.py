@@ -67,6 +67,7 @@ OPENERS = {
     "os.fdopen": ORDINARY_FILE,
     "io.FileIO": Factory(mode=StreamMode.BINARY),
     "codecs.open": Factory(mode=StreamMode.UNKNOWN, error="?"),
+    "tokenize.open": Factory(error="?"),
     "gzip.open": COMPRESSED_FILE,
     "bz2.open": COMPRESSED_FILE,
     "lzma.open": COMPRESSED_FILE,
@@ -91,7 +92,8 @@ PATH_TYPES = frozenset({"pathlib.Path", "pathlib.PosixPath", "pathlib.WindowsPat
 SOCKET_TYPES = frozenset({"socket.socket", "socket.SocketType"})
 SOCKET_FACTORIES = SOCKET_TYPES | {"socket.create_connection", "socket.fromfd"}
 UNBOUND_MAKEFILE = frozenset(f"{name}.makefile" for name in SOCKET_TYPES)
-ACQUISITIONS = frozenset(OPENERS) | DEFERRED_FACTORIES.keys() | UNBOUND_MAKEFILE
+UNBOUND_PATH_OPEN = frozenset(f"{name}.open" for name in PATH_TYPES)
+ACQUISITIONS = frozenset(OPENERS) | DEFERRED_FACTORIES.keys() | UNBOUND_MAKEFILE | UNBOUND_PATH_OPEN
 SYMBOLS = ACQUISITIONS | PATH_TYPES | SOCKET_FACTORIES | {"contextlib.closing"}
 NAMESPACES = frozenset(
     ".".join(name.split(".")[:length])
@@ -211,6 +213,8 @@ def resource_factory(
         return OPENERS[target], 0
     if method == "open" and receiver is Atom.PATH:
         return PATH_OPEN, 0
+    if target in UNBOUND_PATH_OPEN:
+        return PATH_OPEN, 1
     if method == "makefile" and receiver is Atom.SOCKET:
         return SOCKET_FILE, 0
     if target in UNBOUND_MAKEFILE:
