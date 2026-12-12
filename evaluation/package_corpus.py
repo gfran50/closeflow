@@ -13,7 +13,9 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 from closeflow import analyze
-from evaluation.package_labels import compare_labels, replay_click
+from evaluation.package_labels import (
+    audit_discovery, check_replays, compare_labels, opening_calls, replay_click, replay_terminal,
+)
 
 
 @dataclass(frozen=True)
@@ -119,12 +121,18 @@ def evaluate(directory, fetch=False, timings=False):
     if fetch:
         directory.mkdir(parents=True, exist_ok=True)
     work = [(p, package_sources(p, directory, fetch)) for p in PACKAGES]
+    calls = opening_calls(source for _, sources in work for source in sources)
     packages = [{"package": p.name, "version": p.version, "wheel_sha256": p.digest,
                  **scan_sources(sources)} for p, sources in work]
-    click_sources = next(sources for p, sources in work if p.name == "click")
+    click_sources = dict(next(sources for p, sources in work if p.name == "click"))
+    labels = compare_labels(packages)
+    records = replay_click(click_sources["click/_compat.py"])
+    records.extend(replay_terminal(click_sources["click/_termui_impl.py"]))
+    check_replays(packages, records)
     report = {"packages": packages,
-              "ownership_labels": compare_labels(packages),
-              "exception_replay": replay_click(dict(click_sources)["click/_compat.py"]),
+              "call_census": audit_discovery(calls, labels),
+              "ownership_labels": labels,
+              "exception_replay": records,
               "totals": {key: sum(package[key] for package in packages) for key in COUNTS}}
     if timings:
         samples = []

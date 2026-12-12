@@ -37,7 +37,7 @@ AUDIT = {
                      (407, 18): "confirmed_exception", (412, 16): "return_transfer"},
     "gzip.py": {(201, 44): "object_owner", (691, 21): "confirmed_exception",
                 (698, 21): "confirmed_exception"},
-    "linecache.py": {},
+    "linecache.py": {(141, 14): "with"},
     "netrc.py": {(74, 18): "with", (77, 18): "with"},
     "plistlib.py": {},
     "pstats.py": {(142, 18): "with", (197, 14): "with"},
