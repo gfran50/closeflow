@@ -35,12 +35,14 @@ examples/demo.py:8:14: CF001 read_settings may leave a handle open on raise (exi
 
 | 获取接口 | 释放规则 |
 | --- | --- |
-| `open`、`io.open`、可解析的 `Path.open`、`os.fdopen`、`io.FileIO`、`codecs.open` | `close()` 或文件上下文 |
+| `open`、`io.open`、可解析的 `Path.open`、`os.fdopen`、`io.FileIO`、`codecs.open`、`tokenize.open` | `close()` 或文件上下文 |
 | `gzip.open`、`bz2.open`、`lzma.open`、`tarfile.open` | `close()` 或压缩流／归档上下文 |
 | 可确定接收者类型的 `socket.socket.makefile` | `close()` 或文件上下文，跟踪的是返回流 |
 | `sqlite3.connect` | `close()` 或 `contextlib.closing`。连接本身的 `with` 管理事务 |
 
-分析处理标量别名、常用控制语句、同模块直接调用，以及文本流的编码和解码失败。保存 `Path.open`、`socket.makefile` 或资源的 `close` 作为局部可调用对象时，分析保留其原接收者。已识别的预留接口（例如 `os.open`、`tempfile.NamedTemporaryFile`）、未解析的 `makefile` 接收者和模块级直接获取会产生 `CF000`。动态分派、对象字段的全生命周期和任意第三方接口属于模型边界。`--annotated-guards-only` 仅对有 `bool` 注解的入口参数建立真值关联。
+分析处理标量别名、同模块直接调用和文本编解码失败。保存 `read = h.read` 后再调用 `read()`，关闭义务仍属于原文件。对标准 `@contextmanager` 的独立 `yield` 语句，分析同时检查使用者正常退出和抛出异常时的清理路径。
+
+已识别的预留接口（如 `os.open`）、接收者无法解析的 `.open()` 或 `.makefile()` 调用、定义函数时执行的直接文件获取会产生 `CF000`。动态分派、对象字段的全生命周期和跨模块包装器属于模型边界。`--annotated-guards-only` 仅对有 `bool` 注解的入口参数建立真值关联。
 
 ## 复现
 
@@ -51,7 +53,7 @@ python -m evaluation.cpython_audit ./build/cpython-v3.12.12 --fetch
 python -m evaluation.package_corpus ./build/pypi --fetch --timings
 ```
 
-单元测试和合成程序实验可离线运行。CPython 审查和 PyPI 扫描使用经过 SHA-256 校验的输入。PyPI 扫描核对 18 个获取位置的人工标签并运行两条异常路径重放。计时记录含五次样本、环境和中位数。外部规则对照需单独安装指定的 Ruff。
+单元测试和合成程序实验可离线运行。CPython 审查和 PyPI 扫描使用经过 SHA-256 校验的输入。八个软件包的独立语法清点得到 27 处直接获取，分析器识别 26 处。Click 的 3 个告警位置对应 4 条退出路径，均通过故障注入重放。逐点记录、覆盖边界及五次计时见[软件包实验](REPORT.md#44-pypi-软件包扫描)。外部规则对照需单独安装指定的 Ruff。
 
 ```sh
 python -m pip install ruff==0.12.0
